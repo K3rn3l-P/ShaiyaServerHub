@@ -98,16 +98,16 @@ ShaiyaServerHub\
   `SelectView(tag)` which checks the corresponding RadioButton.
 - **Dashboard** (`PanelDashboard`, **vista di default** all'avvio): panoramica a colpo d'occhio.
   4 **tessere KPI** cliccabili (Servizi `X/Y` · Task tot + pallini ●OK/●errore · Script tot+`SQL·PS1` · Web ONLINE/OFFLINE)
-  + corpo: card Servizi di gioco (mini-lista, sx) e **griglia 2×2** dx = Web health/cert · Sicurezza-Firewall 🟢🟠🔴 ·
-  PSM_Cmd 🟢🔴 · **Test Suite** (esiti ultimo run ●PASS/●WARN/●FAIL) + barra **Azioni rapide**.
-  La card Test Suite legge `testsuite\testsuite.log` via `TestSuiteReport.Load()` (esito **per-script**: marker
-  `[sqlcmd]/[powershell]/[cmd] <name>` + `RESULT:`/`Status :` + `exit N`, ultimo run vince — NON dipende dal
-  riassunto `TOTALE:`, così funziona anche dopo run singoli; FAIL rosso = FAIL+ERRORE); la tessera Task usa `LastRunState`.
-  **Performance/anti-lag** (§10): i dati veloci (`ServiceMonitor`, timer 3s) sono sincroni; i pesanti
-  (`schtasks` List + `LastRunState`, `Discover`, probe web/firewall PowerShell, `TestSuiteReport.Load`) girano **off-thread**
-  (`RefreshDashboardHeavyAsync`/`…WebAsync`/`…FirewallAsync` + `ApplyTestSuiteCard`) con **throttle TTL 20s** (`_dashHeavyAt`):
-  rientrare nella vista NON rifà i probe (i TextBlock tengono l'ultimo valore → apertura istantanea);
-  `↻ Aggiorna` forza (`RefreshDashboard(true)`).
+  + body: Game services card [Servizi di gioco] (mini-list, left) and **2×2 grid** on the right = Web health/cert · Security-Firewall 🟢🟠🔴 ·
+  PSM_Cmd 🟢🔴 · **Test Suite** (last run results ●PASS/●WARN/●FAIL) + **Quick actions** bar [Azioni rapide].
+  The Test Suite card reads `testsuite\testsuite.log` via `TestSuiteReport.Load()` (**per-script** result: marker
+  `[sqlcmd]/[powershell]/[cmd] <name>` + `RESULT:`/`Status :` + `exit N`, last run wins — it does NOT depend on the
+  `TOTALE:` summary, so it also works after single runs; red FAIL = FAIL+ERRORE); the Task tile uses `LastRunState`.
+  **Performance/anti-lag** (§10): fast data (`ServiceMonitor`, 3s timer) is synchronous; heavy items
+  (`schtasks` List + `LastRunState`, `Discover`, web/firewall PowerShell probes, `TestSuiteReport.Load`) run **off-thread**
+  (`RefreshDashboardHeavyAsync`/`…WebAsync`/`…FirewallAsync` + `ApplyTestSuiteCard`) with **20s TTL throttle** (`_dashHeavyAt`):
+  re-entering the view does NOT redo the probes (the TextBlocks keep the last value → instant opening);
+  `↻ Aggiorna` forces (`RefreshDashboard(true)`).
   > **Convention:** every new window/tab/function of the Hub must evaluate a Dashboard card (KPI / card /
   > grid slot) and agree on its form — Dashboard = the server's summary point.
 - **Script view**: two separate sections **DATABASE—SQL** (blue) and **SYSTEM—PS1/BAT** (green),
@@ -214,7 +214,7 @@ the app asks for UAC (admin); `hub.settings.xml`/`hub.log` are created next to t
 - [x] ⚙ Settings: SQL auth (Windows/SQL login DPAPI), database, Bin, Test with colored result,
       button to register the login in the command channel.
 - [x] Side nav with separate views.
-- [x] **Integrated file editor** (`EditorWindow`): ✎ Modifica per row + ＋ Nuovo file, save/Ctrl+S,
+- [x] **Integrated file editor** (`EditorWindow`): ✎ Modifica [Edit] per row + ＋ Nuovo file [New file], save/Ctrl+S,
       preserves encoding. In Script, Functions, Test Suite.
 - [x] **Task: optional log** (`TaskLogging`): sqlcmd `-o` / cmd redirect wrapper → `log\<nome>.log`.
 - [x] **Task: EVENT cadence** + **Guide** (`GuideWindow`): XPath 7036 generator + scan of real services
