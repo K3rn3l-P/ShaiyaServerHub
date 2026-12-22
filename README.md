@@ -67,10 +67,6 @@ ShaiyaServerHub.exe --run "<script>"
 
 Every view, the scheduled tasks, the SQL accounts and common problems are described in the [usage guide](docs/USAGE.md).
 
-## Branches
-
-`main` and `build-check` contain exactly the same files: use `main`.
-
 ## Works with
 
 An arrow shows what one project gives to another. A dashed line means that both contain the same code.
