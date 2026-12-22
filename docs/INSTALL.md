@@ -12,6 +12,8 @@ The command channel needs things that are **not in this repository**:
 | The notes on building and signing that DLL (`clr\BUILD-AND-SIGN.md`) | referenced by `02_cert_and_assembly.sql` |
 | The caller patches in `app\` (gameplay procedure, website PHP, worker notes) | referenced by `05_repoint_callers.sql` |
 
+You can find them in [K3rn3l-P/PSM_Cmd-SecureCommandChannel](https://github.com/K3rn3l-P/PSM_Cmd-SecureCommandChannel), which has the source and build script of the DLL, the build notes and the notes for the callers.
+
 `04_principals_grants.sql` also expects two SQL logins to exist already: the website login `Ernoweb@` and the gameplay login.
 Both names are the author's and are written in the script: replace them with yours before running it.
 
@@ -131,6 +133,12 @@ All are next to `ShaiyaServerHub.exe`.
 | OpenRouter API key | AI assistant |
 | Telegram bot | AI notifications and approvals |
 | SQL logins `ShaiyaAiReader` and `ShaiyaAiBanExecutor` | AI SQL queries and bans; their scripts are not in this repository |
+
+Bans call `PS_UserData.dbo.sp_BanUser`, and key rotation clears `PS_UserData.dbo.GameSecuritySessions`. The scripts that create them,
+`03_blocked_hwid.sql` and `02_game_security_sessions.sql`, are in the `ServerSide_SQL` folder of
+[K3rn3l-P/shaiya-legacy-updater](https://github.com/K3rn3l-P/shaiya-legacy-updater).
+
+For the other projects that work with the Hub, see the [system map](SYSTEM-MAP.md).
 
 ## First check
 

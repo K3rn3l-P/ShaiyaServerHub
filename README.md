@@ -67,8 +67,36 @@ ShaiyaServerHub.exe --run "<script>"
 
 Every view, the scheduled tasks, the SQL accounts and common problems are described in the [usage guide](docs/USAGE.md).
 
+## Branches
+
+`main` and `build-check` contain exactly the same files: use `main`.
+
+## Works with
+
+An arrow shows what one project gives to another. A dashed line means that both contain the same code.
+
+```mermaid
+flowchart TD
+    r_PSM_Cmd_SecureCommandChannel["<b>PSM_Cmd-SecureCommandChannel</b><br/>SQL command channel"]
+    r_Shaiya_Core["<b>Shaiya-Core</b><br/>game and client DLLs"]
+    r_shaiya_legacy_updater["<b>shaiya-legacy-updater</b><br/>game launcher and API"]
+    r_ShaiyaServerHub["<b>ShaiyaServerHub</b><br/>server control console"]
+    r_PSM_Cmd_SecureCommandChannel -.-|"same code"| r_ShaiyaServerHub
+    r_Shaiya_Core -->|"sessions table<br/>login module"| r_ShaiyaServerHub
+    r_shaiya_legacy_updater -->|"encryption format<br/>ban procedure"| r_ShaiyaServerHub
+    style r_ShaiyaServerHub stroke-width:4px
+```
+
+- [PSM_Cmd-SecureCommandChannel](https://github.com/K3rn3l-P/PSM_Cmd-SecureCommandChannel): the same command channel SQL as here, plus the source and build script of the `PSMagent` DLL that the Hub needs.
+- [shaiya-legacy-updater](https://github.com/K3rn3l-P/shaiya-legacy-updater): the game launcher. The Hub re-encrypts its patches during key rotation, and the AI assistant bans through its `sp_BanUser` procedure.
+- [Shaiya-Core](https://github.com/K3rn3l-P/Shaiya-Core): the server and client DLLs. The AI assistant reads the security events and sessions they use, and key rotation restarts the services so `sdev-login.dll` loads the new keys.
+- [ShaiyaWebsite](https://github.com/K3rn3l-P/ShaiyaWebsite): the server website. It reads the maintenance flag that the Hub sets, and can send commands through the same command channel.
+
+The [system map](docs/SYSTEM-MAP.md) shows how all the projects fit together.
+
 ## Documentation
 
+- [System map](docs/SYSTEM-MAP.md): the related projects, two flows between them and the order to try them.
 - [Installation guide](docs/INSTALL.md): build, SQL script order, services, configuration files and first check.
 - [Usage guide](docs/USAGE.md): views, scheduled tasks, command channel, AI assistant and troubleshooting.
 - [Changelog](CHANGELOG.md): changes by date.
@@ -76,6 +104,5 @@ Every view, the scheduled tasks, the SQL accounts and common problems are descri
 ## Credits
 
 - K3rn3l: author of ShaiyaServerHub.
-- PatchMaker: source of the dark and gold theme.
-- `shaiya-legacy-updater`: origin of the ESAH encryption code in `SahCrypt.cs`.
+- [K3rn3l-P/shaiya-legacy-updater](https://github.com/K3rn3l-P/shaiya-legacy-updater): origin of the ESAH encryption code in `SahCrypt.cs`, and of the dark and gold theme (from its `PatchMaker`).
 - Sysinternals Autoruns: used, after a download from within the application, to detect new autostart entries.
