@@ -1,10 +1,10 @@
 # Security Monitor Tools
 
-Questa cartella contiene gli script PowerShell operativi per monitoraggio, audit avanzato e autofix sicuro della codebase attiva root `htdocs`.
+This folder contains the operational PowerShell scripts for monitoring, advanced auditing and safe autofix of the active codebase root `htdocs`.
 
-Scope operativo: la cartella legacy `htdocs/htdocs` è esclusa dagli audit e non deve essere usata come baseline.
+Operational scope: the legacy folder `htdocs/htdocs` is excluded from audits and must not be used as a baseline.
 
-## Script
+## Scripts
 
 - `security-alert-monitor.ps1`
 - `security-audit-advanced.ps1`
@@ -16,7 +16,7 @@ Scope operativo: la cartella legacy `htdocs/htdocs` è esclusa dagli audit e non
 
 ## Usage
 
-### Audit avanzato
+### Advanced audit
 
 ```powershell
 # Audit standard con report JSON
@@ -26,16 +26,16 @@ powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-audit-a
 powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-audit-advanced.ps1 -FailOnHigh
 ```
 
-Report predefinito: `config/logs/security_audit_report.json`
+Default report: `config/logs/security_audit_report.json`
 
-Controlli inclusi:
+Included checks:
 
-- presenza `.htaccess` su root e cartelle sensibili
-- hardening `uploads/.htaccess`
-- scan PHP active-root-only per pattern legacy o rischiosi
-- verifica bootstrap sicurezza, headers, session e CSRF sulle root page
+- presence of `.htaccess` in the root and in sensitive folders
+- hardening of `uploads/.htaccess`
+- PHP scan of the active root only, for legacy or risky patterns
+- verification of the security bootstrap, headers, session and CSRF on the root pages
 
-### Autofix safe
+### Safe autofix
 
 ```powershell
 # Dry-run: pianifica solo i fix safe mancanti
@@ -45,23 +45,23 @@ powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-autofix
 powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-autofix-safe.ps1 -Apply
 ```
 
-Report predefinito: `config/logs/security_autofix_report.json`
+Default report: `config/logs/security_autofix_report.json`
 
-Regole autofix correnti:
+Current autofix rules:
 
 - crea `.htaccess` baseline mancanti in `config/`, `tools/`, `sql/`, `inc/`, `uploads/`
-- crea root `.htaccess` baseline solo se assente
-- non sovrascrive file già esistenti
-- usa dry-run di default
+- creates a baseline root `.htaccess` only if absent
+- does not overwrite existing files
+- uses dry-run by default
 
-Workflow consigliato:
+Recommended workflow:
 
-1. Eseguire `security-audit-advanced.ps1`
+1. Run `security-audit-advanced.ps1`
 2. Se emergono missing baseline compatibili, eseguire `security-autofix-safe.ps1` in dry-run
-3. Applicare con `-Apply` solo i fix safe approvati
-4. Rieseguire `security-audit-advanced.ps1` per conferma
+3. Apply with `-Apply` only the approved safe fixes
+4. Re-run `security-audit-advanced.ps1` for confirmation
 
-### Monitor alert runtime
+### Runtime alert monitor
 
 ```powershell
 # Report-only (default WhatIf)
@@ -74,7 +74,7 @@ powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-alert-m
 powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-alert-monitor.ps1 -ApplyFirewallBlock $true
 ```
 
-### Web audit schedulabile (HTTP/TLS/headers/cookies/esposizioni)
+### Schedulable web audit (HTTP/TLS/headers/cookies/exposures)
 
 ```powershell
 # Audit web safe/passive con report JSON + Markdown
@@ -102,46 +102,46 @@ powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-zap-aud
 powershell -ExecutionPolicy Bypass -File tools/security-monitor/security-web-audit.ps1 -TargetUrl "https://example.com" -EnableNikto
 ```
 
-Report predefiniti:
+Default reports:
 
 - `config/logs/security_web_audit_report.json`
 - `config/logs/security_web_audit_report.md`
 
-Controlli inclusi:
+Included checks:
 
-- presenza header di sicurezza su `/`, `/admin`, `/account`
+- presence of security headers on `/`, `/admin`, `/account`
 - cookie flags (`HttpOnly`, `Secure`, `SameSite`)
 - banner leakage (`Server`, `X-Powered-By`)
-- redirect HTTP -> HTTPS
-- metodi HTTP rischiosi esposti via `Allow`
-- esposizione di path sensibili (`/.git/HEAD`, `/.env`, `/server-status`, `/config/`, `/tools/`, ecc.)
-- scadenza certificato TLS
-- integrazione opzionale con OWASP ZAP Automation Framework e Nikto se disponibili lato server
+- HTTP -> HTTPS redirect
+- risky HTTP methods exposed via `Allow`
+- exposure of sensitive paths (`/.git/HEAD`, `/.env`, `/server-status`, `/config/`, `/tools/`, etc.)
+- TLS certificate expiry
+- optional integration with the OWASP ZAP Automation Framework and Nikto if available on the server side
 
-Note operative ZAP:
+ZAP operational notes:
 
-- `security-zap-audit-automation.ps1` usa ZAP Automation Framework locale, senza dipendere da Docker.
-- il runner crea una run directory dedicata sotto `config/zap-home/security-zap-audit/` con home ZAP isolata per ogni esecuzione.
-- **selezione porta dinamica**: se la porta proxy richiesta (`-ZapProxyPort`, default `8091`) è già in uso, il runner rileva automaticamente la prima porta libera nell'intervallo `+1..+50`. La porta effettivamente usata è salvata nel report JSON.
-- **retention automatica**: al termine di ogni esecuzione vengono eliminate le run directory eccedenti `-KeepLatestRuns` (default 5) e quelle più vecchie di `-MaxRunAgeDays` giorni (default 7). Il cleanup avviene dopo la produzione del report, così l'ultima run è sempre integra.
-- per default vengono importati finding `HIGH`, `MEDIUM`, `LOW`; gli `INFORMATIONAL` restano esclusi salvo `-IncludeInformational`.
-- con `-EnableActiveScan` il runner separa scan `passive` e `active`, limitando l'active ai path critici dichiarati nello script.
-- il runner fallback legacy (`security-zap-audit.ps1`) usa home e porta dedicata (`config\zap-home\security-zap-audit-legacy`, porta `8092`) per evitare conflitti con il runner primario.
-- artefatti runtime ZAP (`config/zap-home/**`) sono ignorati via `.gitignore` (non tracciati in repo).
+- `security-zap-audit-automation.ps1` uses the local ZAP Automation Framework, without depending on Docker.
+- the runner creates a dedicated run directory under `config/zap-home/security-zap-audit/` with an isolated ZAP home for each execution.
+- **dynamic port selection**: if the requested proxy port (`-ZapProxyPort`, default `8091`) is already in use, the runner automatically detects the first free port in the range `+1..+50`. The port actually used is saved in the JSON report.
+- **automatic retention**: at the end of each execution, run directories beyond `-KeepLatestRuns` (default 5) and those older than `-MaxRunAgeDays` days (default 7) are deleted. Cleanup happens after the report is produced, so the latest run is always intact.
+- by default `HIGH`, `MEDIUM`, `LOW` findings are imported; `INFORMATIONAL` ones stay excluded unless `-IncludeInformational`.
+- with `-EnableActiveScan` the runner separates `passive` and `active` scans, limiting the active scan to the critical paths declared in the script.
+- the legacy fallback runner (`security-zap-audit.ps1`) uses its own home and port (`config\zap-home\security-zap-audit-legacy`, port `8092`) to avoid conflicts with the primary runner.
+- ZAP runtime artifacts (`config/zap-home/**`) are ignored via `.gitignore` (not tracked in the repo).
 
-Nota operativa firewall: sul server live e' presente anche Simplewall. Se un audit ZAP/Nikto o un check verso il sito locale fallisce senza un errore applicativo chiaro, verificare prima la policy firewall del server e le eventuali eccezioni per loopback, Apache e le connessioni outbound richieste dallo scanner.
+Firewall operational note: the live server also has Simplewall. If a ZAP/Nikto audit or a check against the local site fails without a clear application error, first check the server's firewall policy and any exceptions for loopback, Apache and the outbound connections required by the scanner.
 
 ## Notes
 
 - The app writes `alerts.log` automatically when suspicious events exceed threshold in `security_bootstrap.php`.
 - Firewall blocking is optional and disabled by default.
 - Recommended: schedule script every 2-5 minutes via Task Scheduler with least privilege required for your policy.
-- `security-audit-advanced.ps1` e `security-autofix-safe.ps1` sono pensati per uso manuale o CI locale a fine implementazione/fix.
-- `security-web-audit.ps1` e' pensato per scheduling giornaliero o post-deploy: e' un audit HTTP/TLS low-risk, adatto anche a produzione se usato senza scanner esterni aggressivi.
+- `security-audit-advanced.ps1` and `security-autofix-safe.ps1` are meant for manual use or local CI at the end of implementation/fix.
+- `security-web-audit.ps1` is meant for daily scheduling or post-deploy: it is a low-risk HTTP/TLS audit, also suitable for production if used without aggressive external scanners.
 - validazione live confermata su `C:\xampp\htdocs`: runner ZAP standalone (passive) completato correttamente con porta proxy `8092` (fallback automatico da `8091` in uso).
-- `security-web-audit.ps1 -EnableZAP`: completato correttamente con integrazione runner automation.
+- `security-web-audit.ps1 -EnableZAP`: completed successfully with the automation runner integration.
 - `security-audit-advanced.ps1`: `High: 0 | Medium: 0 | Low: 15 | Total: 15`.
-- Gli autofix sono volutamente conservativi: niente overwrite, niente refactor automatici, niente modifiche distruttive.
+- Autofixes are deliberately conservative: no overwrite, no automatic refactors, no destructive changes.
 
 ## Windows Task Scheduler (every 2-5 minutes)
 

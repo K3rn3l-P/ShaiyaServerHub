@@ -1,39 +1,38 @@
-# ShaiyaServerHub — Piano progetto / ripresa sviluppo
+# ShaiyaServerHub — Project plan / development resume
 
-> Console locale di automazione e controllo del server Shaiya. **by K3rn3l**.
-> Documento per riprendere il progetto e pianificare nuove implementazioni.
-> Ultimo aggiornamento: 2026-07-04 (trigger MONTHLY via COM RegisterTask/XML + guardia anti-zombie cmd-redirect).
-
----
-
-## 1. Scopo
-
-Sostituire l'esecuzione **manuale** degli script in
-`\\10.10.19.2\...\A-Best-Installation-GUIDE\5.Script-Server AUTO` (SQL/PS1/BAT) e la creazione a
-mano dei Task Scheduler, con un'unica app desktop. **Uso solo locale, direttamente sul server**
-(mai esposta in rete — vale la regola progetto "client untrusted", ma qui è un tool admin locale).
-
-Obiettivo finale: poter installare/gestire un server da zero e automatizzare tutti i job ricorrenti
-(EXP notice, boss auto, backup DB, pulizia log, watchdog, avvio servizi) con toggle e un click.
+> Local automation and control console for the Shaiya server. **by K3rn3l**.
+> Document for resuming the project and planning new implementations.
+> Last updated: 2026-07-04 (MONTHLY trigger via COM RegisterTask/XML + anti-zombie cmd-redirect guard).
 
 ---
 
-## 2. Stack & scelte architetturali (perché)
+## 1. Purpose
 
-| Scelta | Valore | Perché |
+Replace the **manual** execution of the scripts in
+`\\10.10.19.2\...\A-Best-Installation-GUIDE\5.Script-Server AUTO` (SQL/PS1/BAT) and the manual creation of Task Scheduler tasks, with a single desktop app. **Local use only, directly on the server**
+(never exposed on the network — the project's "untrusted client" rule applies, but here it is a local admin tool).
+
+Final goal: be able to install/manage a server from scratch and automate all recurring jobs
+(EXP notice, boss auto, DB backup, log cleanup, watchdog, service startup) with toggles and one click.
+
+---
+
+## 2. Stack & architectural choices (why)
+
+| Choice | Value | Why |
 |---|---|---|
-| Linguaggio/UI | **C# + WPF, .NET Framework 4.8** | Coerente con PatchMaker (stesso tema riusabile), gira su Windows Server senza runtime extra |
-| csproj | **SDK-style** (`<UseWPF>`+`<UseWindowsForms>`) | Auto-include file, niente lista `<Compile>` manuale |
-| Dipendenze | **Zero esterne** | Shella verso `sqlcmd`, `powershell`, `schtasks`, `net`, `ServiceController`. Niente NuGet da gestire |
-| Config | `hub.settings.xml` (XmlSerializer) | **GOTCHA:** `System.Web.Extensions`/`JavaScriptSerializer` trascina `System.Web` che il markup compiler WPF (MC1000) NON risolve → build rotta. XmlSerializer è built-in e non ha il problema |
-| Password SQL | **DPAPI scope LocalMachine** | Cifrata a riposo; LocalMachine così anche un task sotto SYSTEM può decifrarla |
+| Language/UI | **C# + WPF, .NET Framework 4.8** | Consistent with PatchMaker (same reusable theme), runs on Windows Server without extra runtime |
+| csproj | **SDK-style** (`<UseWPF>`+`<UseWindowsForms>`) | Auto-includes files, no manual `<Compile>` list |
+| Dependencies | **Zero external** | Shells out to `sqlcmd`, `powershell`, `schtasks`, `net`, `ServiceController`. No NuGet to manage |
+| Config | `hub.settings.xml` (XmlSerializer) | **GOTCHA:** `System.Web.Extensions`/`JavaScriptSerializer` pulls in `System.Web`, which the WPF markup compiler (MC1000) does NOT resolve → broken build. XmlSerializer is built-in and does not have the problem |
+| SQL password | **DPAPI scope LocalMachine** | Encrypted at rest; LocalMachine so that even a task running as SYSTEM can decrypt it |
 | Elevazione | `app.manifest` **requireAdministrator** | Start/Stop servizi Windows e `schtasks` richiedono admin → UAC all'avvio |
-| Tema | dark/gold `#E8C881`, chrome custom (`WindowStyle=None`) | Copiato/esteso da `shaiya-legacy-updater\PatchMaker\Styles\AppStyles.xaml` |
+| Theme | dark/gold `#E8C881`, custom chrome (`WindowStyle=None`) | Copied/extended from `shaiya-legacy-updater\PatchMaker\Styles\AppStyles.xaml` |
 | Lingua | IT/EN via `Lang/it.xaml`+`en.xaml` + `L.cs` | Toggle in header, come PatchMaker |
 
 ---
 
-## 3. Struttura file
+## 3. File structure
 
 ```
 ShaiyaServerHub\
@@ -88,15 +87,15 @@ ShaiyaServerHub\
 
 ---
 
-## 4. Come funziona (runtime)
+## 4. How it works (runtime)
 
-- **All'avvio** `App.Application_Startup` → `ScriptRepository.EnsureFolders()` crea `sql\` e `ps1\`
-  accanto all'exe. L'utente ci mette gli script (vecchi e nuovi) → ricaricati ad ogni apertura.
-- **Discovery**: `sql\` → `*.sql`; `ps1\` → `*.ps1/*.bat/*.cmd` (ricorsivo).
-- **Nav laterale** (RadioButton `NavItem`) scambia le viste (Visibility toggle in `ShowView`):
-  **Dashboard** (default) · Script · Nuovo task · Pianificati · Servizi · Web · Funzioni · Test Suite · Log.
-  Auto-switch: Esegui/Start→Log, Crea task→Pianificati. Dalla Dashboard le tessere/azioni chiamano
-  `SelectView(tag)` che checka la RadioButton relativa.
+- **On startup** `App.Application_Startup` → `ScriptRepository.EnsureFolders()` creates `sql\` and `ps1\`
+  next to the exe. The user puts the scripts there (old and new) → reloaded on every opening.
+- **Discovery**: `sql\` → `*.sql`; `ps1\` → `*.ps1/*.bat/*.cmd` (recursive).
+- **Side nav** (RadioButton `NavItem`) switches the views (Visibility toggle in `ShowView`):
+  **Dashboard** (default) · Script · Nuovo task [New task] · Pianificati [Scheduled] · Servizi [Services] · Web · Funzioni [Functions] · Test Suite · Log.
+  Auto-switch: Esegui [Run]/Start→Log, Crea task→Pianificati. From the Dashboard, the tiles/actions call
+  `SelectView(tag)` which checks the corresponding RadioButton.
 - **Dashboard** (`PanelDashboard`, **vista di default** all'avvio): panoramica a colpo d'occhio.
   4 **tessere KPI** cliccabili (Servizi `X/Y` · Task tot + pallini ●OK/●errore · Script tot+`SQL·PS1` · Web ONLINE/OFFLINE)
   + corpo: card Servizi di gioco (mini-lista, sx) e **griglia 2×2** dx = Web health/cert · Sicurezza-Firewall 🟢🟠🔴 ·
@@ -109,158 +108,148 @@ ShaiyaServerHub\
   (`RefreshDashboardHeavyAsync`/`…WebAsync`/`…FirewallAsync` + `ApplyTestSuiteCard`) con **throttle TTL 20s** (`_dashHeavyAt`):
   rientrare nella vista NON rifà i probe (i TextBlock tengono l'ultimo valore → apertura istantanea);
   `↻ Aggiorna` forza (`RefreshDashboard(true)`).
-  > **Convenzione:** ogni nuova finestra/scheda/funzione del Hub deve valutare una card Dashboard (KPI / card /
-  > slot griglia) e concordarne la forma — Dashboard = punto di sintesi del server.
-- **Vista Script**: due sezioni separate **DATABASE—SQL** (blu) e **SISTEMA—PS1/BAT** (verde),
-  badge colorato per tipo (`ScriptItem.KindBrush`/`KindBadgeBg`: SQL blu, PS1 verde, BAT arancio).
-- **Esegui** → `ScriptRunner`: SQL via `sqlcmd`, PS1 via `powershell -File`, BAT via `cmd /c`. Log live.
-- **Nuovo task** → form `NewTaskControl` (riusabile): usato sia nella vista Nuovo task sia nel
-  **modale** aperto da "▶ Pianifica" (riga script → `NewTaskWindow` con script preselezionato).
-  Logica creazione condivisa (`TaskSchedulerService.Create`) → zero duplicazione.
-  I task vivono in una **cartella dedicata** del Task Scheduler: `Task Scheduler Library\ShaiyaServerHub`
-  (cartella di primo livello, sorella di `Microsoft`; via `/TN "\ShaiyaServerHub\<nome>"`). Azione =
-  `ShaiyaServerHub.exe --run "<scriptFullPath>"` (**headless**, App intercetta `--run` → `RunHeadless` →
-  ScriptRunner, no finestra, exit code propagato). Girano come **SYSTEM** `/RU SYSTEM /RL HIGHEST`
-  (max privilegio, nessun problema permessi; ma per gli script canale-comandi SYSTEM va in GmCallerProfile).
-- **Editor file** (`EditorWindow`): da ogni riga script (**✎ Modifica**) o toolbar (**＋ Nuovo file**, con
-  `SaveFileDialog`) si apre/crea un file e lo si modifica. Salva con `💾`/**Ctrl+S**, **preserva la codifica**
-  originale (rileva BOM UTF-8/UTF-16, default UTF-8 senza BOM), normalizza EOL a CRLF, conferma se ci sono
-  modifiche non salvate. Al salvataggio l'host ricarica la lista. Disponibile in Script, Funzioni, Test Suite.
-- **Task — opzioni extra** (`NewTaskControl`):
-  - **Cadenza EVENT**: trigger su evento del log Windows via `schtasks /SC ONEVENT /EC <canale> /MO "<XPath>"`.
-    Il pannello EVENT ha canale (default `System`) + filtro XPath (a mano o dalla Guida).
-  - **☑ Genera log** (`TaskLogging`): crea `log\<nomeTask>.log` accanto al task. **sqlcmd** → aggiunge
-    `-o "log"` (args semplici, editabili). **Altri programmi** → azione **riscritta dopo la creazione** in
-    `cmd.exe /c ""prog" args > "log" 2>&1"` via PowerShell `Set-ScheduledTask` (**GOTCHA quoting**, §10).
-  - **❓ Guida** (`GuideWindow`, SOLO spiegazione modale): snippet copiabili (riavvio `shutdown /r /f /t 0`,
-    stop `/s /f /t 0`, esempio evento 7036) + spiegazione passo-passo di come usare il generatore.
-  - **🧩 Genera evento** (`EventGenWindow`): generatore semplice. Passo 1 = **cerca/scegli il servizio da una
-    lista** (`Get-Service`, es. `ps_game`); Passo 2 = **quando** (qualsiasi cambio / avvio / arresto). Il filtro
-    XPath (evento 7036 implicito, `param1`=DisplayName) si aggiorna live; "✓ Usa nel task" imposta la cadenza
-    EVENT. Lo stato avvio/arresto usa il `param2` REALE del server (rilevato via `ScanStateTexts`: sul server
-    è "running"/"stopped"; il classificatore per-keyword gestisce anche IT "in esecuzione"/"arrestato").
-    NB: le **ComboBox editabili del tema sono rotte** (template senza `PART_EditableTextBox`) → picker con
-    TextBox di ricerca + `ListBox`, non combo editabili.
-- **Pianificati**: `schtasks /Query /FO CSV /V` (TUTTI i task) poi **filtro** su prefisso `\ShaiyaServerHub\`.
-  GOTCHA: NON usare `/TN "\ShaiyaServerHub\"` (interrogare una cartella dà `ERROR: syntax incorrect` →
-  lista vuota anche se i task esistono). Non uscire su rc≠0 (schtasks può darlo per task di sistema rotti).
-  Abilita/Disabilita/Rimuovi via `/Change /ENABLE|/DISABLE` e `/Delete`.
-- **Servizi**: `ServiceController` (servizi Windows VERI, non processi). Start=`Start-Service`,
-  Stop=`Stop-Service`, **Avvia servizi**=`StartAll` (ordine sotto). Auto-refresh timer 3s mentre la
-  vista è aperta + Aggiorna manuale. Stato: verde ONLINE / rosso offline / grigio non installato.
-- **⚙ Impostazioni**: SQL server, auth (Windows -E / SQL login+password DPAPI), database, cartella Bin,
-  bottone canale comandi. Test Connessione mostra esito colorato (verde/rosso) + log.
+  > **Convention:** every new window/tab/function of the Hub must evaluate a Dashboard card (KPI / card /
+  > grid slot) and agree on its form — Dashboard = the server's summary point.
+- **Script view**: two separate sections **DATABASE—SQL** (blue) and **SYSTEM—PS1/BAT** (green),
+  colored badge per type (`ScriptItem.KindBrush`/`KindBadgeBg`: SQL blue, PS1 green, BAT orange).
+- **Run** → `ScriptRunner`: SQL via `sqlcmd`, PS1 via `powershell -File`, BAT via `cmd /c`. Live log.
+- **New task** → `NewTaskControl` form (reusable): used both in the New task view and in the **modal** opened by "▶ Pianifica [Schedule]" (script row → `NewTaskWindow` with the script preselected).
+  Shared creation logic (`TaskSchedulerService.Create`) → zero duplication.
+  Tasks live in a **dedicated folder** of the Task Scheduler: `Task Scheduler Library\ShaiyaServerHub`
+  (top-level folder, sibling of `Microsoft`; via `/TN "\ShaiyaServerHub\<nome>"`). Action =
+  `ShaiyaServerHub.exe --run "<scriptFullPath>"` (**headless**, App intercepts `--run` → `RunHeadless` →
+  ScriptRunner, no window, exit code propagated). They run as **SYSTEM** `/RU SYSTEM /RL HIGHEST`
+  (maximum privilege, no permission problems; but for scripts using the command channel, SYSTEM must go into GmCallerProfile).
+- **File editor** (`EditorWindow`): from each script row (**✎ Modifica [Edit]**) or the toolbar (**＋ Nuovo file [New file]**, with a `SaveFileDialog`) you open/create a file and edit it. Save with `💾`/**Ctrl+S**, **preserves the original encoding**
+  (detects UTF-8/UTF-16 BOM, default UTF-8 without BOM), normalizes EOL to CRLF, asks for confirmation if there are unsaved changes. On save the host reloads the list. Available in Script, Functions, Test Suite.
+- **Task — extra options** (`NewTaskControl`):
+  - **EVENT cadence**: trigger on a Windows log event via `schtasks /SC ONEVENT /EC <canale> /MO "<XPath>"`.
+    The EVENT panel has a channel (default `System`) + XPath filter (typed manually or from the Guida [Guide]).
+  - **☑ Genera log [Generate log]** (`TaskLogging`): creates `log\<nomeTask>.log` next to the task. **sqlcmd** → adds
+    `-o "log"` (simple args, editable). **Other programs** → action **rewritten after creation** into
+    `cmd.exe /c ""prog" args > "log" 2>&1"` via PowerShell `Set-ScheduledTask` (**quoting GOTCHA**, §10).
+  - **❓ Guida** (`GuideWindow`, ONLY modal explanation): copyable snippets (restart `shutdown /r /f /t 0`,
+    stop `/s /f /t 0`, event 7036 example) + step-by-step explanation of how to use the generator.
+  - **🧩 Genera evento [Generate event]** (`EventGenWindow`): simple generator. Step 1 = **search/choose the service from a
+    list** (`Get-Service`, e.g. `ps_game`); Step 2 = **when** (any change / start / stop). The XPath filter (event 7036 implicit, `param1`=DisplayName) updates live; "✓ Usa nel task [Use in task]" sets the EVENT cadence. The start/stop state uses the server's REAL `param2` (detected via `ScanStateTexts`: on the server
+    it is "running"/"stopped"; the per-keyword classifier also handles IT "in esecuzione" [running] / "arrestato" [stopped]).
+    NB: the **editable ComboBoxes of the theme are broken** (template without `PART_EditableTextBox`) → picker with
+    a search TextBox + `ListBox`, not editable combos.
+- **Scheduled**: `schtasks /Query /FO CSV /V` (ALL tasks) then **filter** on prefix `\ShaiyaServerHub\`.
+  GOTCHA: do NOT use `/TN "\ShaiyaServerHub\"` (querying a folder gives `ERROR: syntax incorrect` →
+  empty list even if the tasks exist). Do not exit on rc≠0 (schtasks may return it for broken system tasks).
+  Enable/Disable/Remove via `/Change /ENABLE|/DISABLE` and `/Delete`.
+- **Services**: `ServiceController` (REAL Windows services, not processes). Start=`Start-Service`,
+  Stop=`Stop-Service`, **Avvia servizi [Start services]**=`StartAll` (order below). Auto-refresh timer 3s while the
+  view is open + manual Refresh. Status: green ONLINE / red offline / grey not installed.
+- **⚙ Impostazioni [Settings]**: SQL server, auth (Windows -E / SQL login+password DPAPI), database, Bin folder,
+  command channel button. Test Connessione [Test Connection] shows a colored result (green/red) + log.
 
 ---
 
-## 5. Servizi Windows gestiti (da AutoAvvioServiziShaiya.ps1)
+## 5. Managed Windows services (from AutoAvvioServiziShaiya.ps1)
 
-Nomi servizi reali. Ordine di `StartAll`:
+Actual service names. Order of `StartAll`:
 ```
 MSSQLSERVER → PSM_AgentServer → PSM_AgentClient →
 ps_session → ps_userLog → ps_login → ps_gameLog → ps_dbAgent → ps_game
 ```
-`PSM_AgentServer`/`PSM_AgentClient` sono i prerequisiti (lanciano i figli). SQL = `MSSQLSERVER`.
-Modifica la lista in `Core\ServiceMonitor.cs` (`Watched` + `StartOrder`) se cambiano i nomi.
+`PSM_AgentServer`/`PSM_AgentClient` are the prerequisites (they launch the children). SQL = `MSSQLSERVER`.
+Edit the list in `Core\ServiceMonitor.cs` (`Watched` + `StartOrder`) if the names change.
 
 ---
 
-## 6. Canale comandi PSM_Cmd — nota critica
+## 6. PSM_Cmd command channel — critical note
 
-Gli script che usano `usp_RunCommand` (**4.AUTO-Boss** `/mmake`, **3.Auto-EXP-Notice** `/exp2xenable`)
-vengono **negati (-3)** se il login SQL non è in `PSM_Cmd.dbo.GmCallerProfile`.
-In **Windows auth (-E)** il login è sysadmin → NON è in profilo → DENIED.
+The scripts that use `usp_RunCommand` (**4.AUTO-Boss** `/mmake`, **3.Auto-EXP-Notice** `/exp2xenable`)
+are **denied (-3)** if the SQL login is not in `PSM_Cmd.dbo.GmCallerProfile`.
+With **Windows auth (-E)** the login is sysadmin → it is NOT in the profile → DENIED.
 
-Fix in-app: ⚙ Impostazioni → **"Abilita questo login nel canale comandi (ECONOMY)"**
-(`CommandChannel.RegisterCurrentLoginAsEconomy` = MERGE `SUSER_SNAME()` in `GmCallerProfile` rank 3).
-Alternativa: auth **SQL login = ShaiyaTaskAgent** (tier ECONOMY già in profilo).
-Contesto completo del canale: vedi memoria `project_psmagent_command_channel` e la guida
+In-app fix: ⚙ Impostazioni → **"Abilita questo login nel canale comandi (ECONOMY)" [Enable this login in the command channel (ECONOMY)]**
+(`CommandChannel.RegisterCurrentLoginAsEconomy` = MERGE `SUSER_SNAME()` into `GmCallerProfile` rank 3).
+Alternative: **SQL login = ShaiyaTaskAgent** auth (ECONOMY tier already in profile).
+Full context of the channel: see memory `project_psmagent_command_channel` and the guide
 `4.Installare prima questo\1.0.PSM_Cmd-SecureCommandChannel`.
 
-`/nt` → `usp_SendNotice` (cap 150 char, sanifica). `/exp2xenable`,`/mmake` → `usp_RunCommand`
-(allowlist+tier+audit `GmCommandLog`). `/mmake` è comando CUSTOM sdev.dll (allowlist Enabled=1).
+`/nt` → `usp_SendNotice` (150 char cap, sanitized). `/exp2xenable`,`/mmake` → `usp_RunCommand`
+(allowlist+tier+audit `GmCommandLog`). `/mmake` is a CUSTOM command of sdev.dll (allowlist Enabled=1).
 
 ---
 
-## 7. Build & deploy + Script di default
+## 7. Build & deploy + Default scripts
 
 ```
 dotnet build ShaiyaServerHub.sln -c Release
 # → ShaiyaServerHub\bin\Release\ShaiyaServerHub\  (exe + scripts\ functions\ testsuite\ già popolati)
 ```
 
-**Script di default (versionati):** `ShaiyaServerHub\DefaultScripts\` con struttura
-`scripts\/functions\/testsuite\` (sql\+ps1\). Sono la sorgente-di-verità dei default.
-- Nel repo i segreti sono **placeholder** (`<<CAMBIA_PASSWORD_...>>`) → niente password su GitHub.
+**Default scripts (versioned):** `ShaiyaServerHub\DefaultScripts\` with structure
+`scripts\/functions\/testsuite\` (sql\+ps1\). They are the source-of-truth for the defaults.
+- In the repo, secrets are **placeholders** (`<<CAMBIA_PASSWORD_...>>`) → no passwords on GitHub.
 - Password reali in `ShaiyaServerHub\.env` (in `.gitignore`).
-- **Due script** (path relativi a $PSScriptRoot → repo spostabile):
-  - `ShaiyaServerHub\Build-And-Copy.ps1` = fa TUTTO: `dotnet build` (Release/Debug) → copia
-    DefaultScripts in `bin\<Config>\ShaiyaServerHub\` → **inietta** password dal `.env` → copia il `.env`.
-    (Cartella output rinominata da `net48` a `ShaiyaServerHub` via csproj AppendTargetFrameworkToOutputPath=false + OutputPath.)
-  - `build-and-copy.bat` (root repo) = lancia il ps1 (doppio click; arg opz. Debug).
-- **Niente più target MSBuild** (rimosso CopyDefaultScripts): la copia la fa solo il ps1.
-  Un plain `dotnet build` NON copia più i default → usare Build-And-Copy.ps1 / il .bat.
+- **Two scripts** (paths relative to $PSScriptRoot → repo can be moved):
+  - `ShaiyaServerHub\Build-And-Copy.ps1` = does EVERYTHING: `dotnet build` (Release/Debug) → copy
+    DefaultScripts into `bin\<Config>\ShaiyaServerHub\` → **inject** passwords from the `.env` → copy the `.env`.
+    (Output folder renamed from `net48` to `ShaiyaServerHub` via csproj AppendTargetFrameworkToOutputPath=false + OutputPath.)
+  - `build-and-copy.bat` (repo root) = runs the ps1 (double-click; optional arg Debug).
+- **No more MSBuild target** (removed CopyDefaultScripts): the copy is done only by the ps1.
+  A plain `dotnet build` NO LONGER copies the defaults → use Build-And-Copy.ps1 / the .bat.
 
-**Deploy sul server:** copiare l'INTERA cartella `bin\Release\ShaiyaServerHub\` (exe + cartelle script funzionanti).
-Le cartelle script stanno in `bin\` (rigenerate ad ogni build dai DefaultScripts). Al primo avvio
-l'app chiede UAC (admin); `hub.settings.xml`/`hub.log` si creano accanto all'exe.
+**Deploy to the server:** copy the ENTIRE `bin\Release\ShaiyaServerHub\` folder (exe + working script folders).
+The script folders are in `bin\` (regenerated at every build from DefaultScripts). On first start
+the app asks for UAC (admin); `hub.settings.xml`/`hub.log` are created next to the exe.
 
-**Sicurezza:** mai committare `.env`, `hub.settings.xml`, o script con password reali. I default in
-`DefaultScripts\` DEVONO restare con placeholder. Vedi [[feedback_security_production]].
+**Security:** never commit `.env`, `hub.settings.xml`, or scripts with real passwords. The defaults in
+`DefaultScripts\` MUST remain with placeholders. See [[feedback_security_production]].
 
 ---
 
-## 8. Stato attuale (fatto)
+## 8. Current status (done)
 
 - [x] Scaffold WPF net48 + tema + IT/EN + icona + manifest admin.
-- [x] Discovery script `sql\`/`ps1\` + Esegui live (sqlcmd/powershell/cmd).
-- [x] Vista Script a 2 sezioni + badge colore per tipo.
-- [x] Crea/Abilita/Disabilita/Rimuovi task (schtasks) + azione headless `--run`.
-- [x] Servizi via ServiceController: Query + Start/Stop singolo + StartAll + auto-refresh 3s + colori stato.
-- [x] ⚙ Impostazioni: SQL auth (Windows/SQL login DPAPI), database, Bin, Test con esito colorato,
-      bottone registra login nel canale comandi.
-- [x] Nav laterale a viste separate.
-- [x] **Editor file integrato** (`EditorWindow`): ✎ Modifica per riga + ＋ Nuovo file, salva/Ctrl+S,
-      preserva codifica. In Script, Funzioni, Test Suite.
-- [x] **Task: log opzionale** (`TaskLogging`): sqlcmd `-o` / wrapper cmd redirect → `log\<nome>.log`.
-- [x] **Task: cadenza EVENT** + **Guida** (`GuideWindow`): generatore XPath 7036 + scan servizi reali
-      (verificato sul server: 500 eventi SCM 7036, `param1`="Shaiya Game Server").
-- [x] **Più trigger per task** (opzionali): trigger principale + lista extra (`CadencePicker` + `TriggerDialog`).
-      1° trigger via schtasks, extra appesi via PowerShell (time = New-ScheduledTaskTrigger, evento = CIM
-      MSFT_TaskEventTrigger). Verificato: DAILY+WEEKLY+EVENT coesistono nell'XML. Vale anche in Edit
-      (TaskXml parsa TUTTI i trigger).
-- [x] **Trigger MONTHLY** (`ScheduleByMonth`: giorni-del-mese + mesi selezionati, come la `.xml` esportata
-      dal Task Scheduler). UI: giorni CSV + 12 checkbox mesi in `CadencePicker`. Creazione: se un qualsiasi
-      trigger è mensile, l'INTERO task (azione + tutti i trigger) si crea via **COM Schedule.Service.RegisterTask
-      da XML completo** (`CreateViaXml`), NON schtasks+CIM — il layer CIM non sa ri-serializzare un mensile.
-      Edit ok (`TaskXml` parsa `ScheduleByMonth`). Verificato sul server: giorno 21 · Gen/Apr/Lug/Ott, run OK.
-- [x] **Guardia anti-zombie**: l'exe del Hub senza `--run` è rifiutato in creazione/edit e mai avvolto in
-      `cmd > log` (vedi §10 "cmd-redirect wrapper appende la UI e locka il log").
-- [x] **Modulo Web server** (`Core/WebServer/`, nav "🌐 Web server"): astrazione `IWebServer`
-      (`XamppApache` attivo + `Iis` stub), `ServiceMonitor.Query(services[])` per servizi web separati
-      dai `ps_*` (solo `Apache2.4`), `WebProbe` (health `status.php`, `mod_status ?auto`, scadenza cert TLS).
-      Start/Stop/Riavvio, rigenera SSL, backup web, apri webroot/log.
-- [x] **Editor Settaggi sito** (`WebSettingsWindow`, bottone "⚙ Settaggi sito" nel modulo Web server):
-      legge/scrive `PS_WebSite.dbo.Web_Settings` via `Ernoweb@` (`Core/WebServer/WebSettingsRepo.cs`).
-      Raggruppato per categoria, validazione JSON `*_Permissions`, righe read-only heartbeat/secret.
-- [x] **Dashboard** (`PanelDashboard`, nav "🏠 Dashboard", **vista di default**): panoramica con 4 tessere
-      KPI cliccabili (Servizi/Task/Script/Web) + corpo con card Servizi di gioco (sx) e **griglia 2×2** dx
-      (Web health+cert · Firewall · PSM_Cmd · Test Suite) + Azioni rapide, tutte navigabili (`SelectView`).
-      La tessera Task mostra pallini ●OK/●errore; la card **Test Suite** legge `testsuite\testsuite.log`
-      (`Core/TestSuiteReport.cs`) e mostra ●PASS/●WARN/●FAIL dell'ultimo run. Dati veloci sul timer 3s;
-      sonde pesanti off-thread con throttle TTL 20s → apertura istantanea, nessun re-probe ad ogni switch di
-      vista. Localizzata IT/EN (chiavi `Dash*`/`NavDashboard` in it.xaml **e** en.xaml + testi dinamici in `L.cs`).
-- [x] **Key Rotation** (`KeyRotationControl`, nav "🔑 Key Rotation", **vista dedicata** + card Dashboard
-      full-width): rotazione delle chiavi di sicurezza (`ClientSecret`/`TokenSecret`/`PatchKeyHex` in
-      `GMSecurity.ini`, ri-cifratura `update.sah` nei `.patch`, invalidazione `GameSecuritySessions`).
-      **Hub autosufficiente**: crypto ESAH portata in C# (`Core/SahCrypt.cs`, AES-256-GCM via bcrypt.dll,
-      byte-compat con `sahcrypt.exe`) ed esposta come CLI `--sah-encrypt/--sah-decrypt <in> <out> <64hex>`
-      (`App.RunSahCrypt`, exit 0/1/2). Lo `Rotate-ShaiyaKeys.ps1` (bundled in `keyrotation\ps1\`, editabile
-      via "Modifica") orchestra e chiama quella CLI (niente più `sahcrypt.exe` esterno). **Niente reboot del
-      server**: il ps1, a fine rotazione, riavvia SOLO `ps_game`+`ps_login` (stop→verifica `Stopped`→5s→start),
-      che rileggono `GMSecurity.ini`. Stessa logica per "Ruota ora" e per il task 04:00 (`--run` del ps1;
-      nessuna azione `shutdown /r`). Fingerprint chiavi in vista = SHA-256[:8] (mai in chiaro). Card Dashboard
-      via `Core/KeyRotationReport.cs` (stato task + mtime `GMSecurity.ini`), off-thread come le altre.
+- [x] Discovery of `sql\`/`ps1\` scripts + live Run (sqlcmd/powershell/cmd).
+- [x] Script view in 2 sections + color badge per type.
+- [x] Create/Enable/Disable/Remove task (schtasks) + headless `--run` action.
+- [x] Services via ServiceController: Query + single Start/Stop + StartAll + 3s auto-refresh + status colors.
+- [x] ⚙ Settings: SQL auth (Windows/SQL login DPAPI), database, Bin, Test with colored result,
+      button to register the login in the command channel.
+- [x] Side nav with separate views.
+- [x] **Integrated file editor** (`EditorWindow`): ✎ Modifica per row + ＋ Nuovo file, save/Ctrl+S,
+      preserves encoding. In Script, Functions, Test Suite.
+- [x] **Task: optional log** (`TaskLogging`): sqlcmd `-o` / cmd redirect wrapper → `log\<nome>.log`.
+- [x] **Task: EVENT cadence** + **Guide** (`GuideWindow`): XPath 7036 generator + scan of real services
+      (verified on the server: 500 SCM 7036 events, `param1`="Shaiya Game Server").
+- [x] **Multiple triggers per task** (optional): main trigger + extra list (`CadencePicker` + `TriggerDialog`).
+      1st trigger via schtasks, extras appended via PowerShell (time = New-ScheduledTaskTrigger, event = CIM
+      MSFT_TaskEventTrigger). Verified: DAILY+WEEKLY+EVENT coexist in the XML. Also applies in Edit
+      (TaskXml parses ALL triggers).
+- [x] **MONTHLY trigger** (`ScheduleByMonth`: days-of-month + selected months, like the `.xml` exported from the Task Scheduler). UI: days CSV + 12 month checkboxes in `CadencePicker`. Creation: if any
+      trigger is monthly, the WHOLE task (action + all triggers) is created via **COM Schedule.Service.RegisterTask from full XML** (`CreateViaXml`), NOT schtasks+CIM — the CIM layer cannot re-serialize a monthly. Edit ok (`TaskXml` parses `ScheduleByMonth`). Verified on the server: day 21 · Jan/Apr/Jul/Oct, run OK.
+- [x] **Anti-zombie guard**: the Hub exe without `--run` is rejected on creation/edit and never wrapped in
+      `cmd > log` (see §10 "cmd-redirect wrapper appends the UI and locks the log").
+- [x] **Web server module** (`Core/WebServer/`, nav "🌐 Web server"): `IWebServer` abstraction
+      (`XamppApache` active + `Iis` stub), `ServiceMonitor.Query(services[])` for web services separate
+      from the `ps_*` ones (only `Apache2.4`), `WebProbe` (health `status.php`, `mod_status ?auto`, TLS cert expiry).
+      Start/Stop/Restart, regenerate SSL, web backup, open webroot/log.
+- [x] **Site Settings editor** (`WebSettingsWindow`, button "⚙ Settaggi sito [Site settings]" in the Web server module):
+      reads/writes `PS_WebSite.dbo.Web_Settings` via `Ernoweb@` (`Core/WebServer/WebSettingsRepo.cs`).
+      Grouped by category, JSON validation of `*_Permissions`, read-only heartbeat/secret rows.
+- [x] **Dashboard** (`PanelDashboard`, nav "🏠 Dashboard", **default view**): overview with 4 clickable KPI tiles
+      (Services/Tasks/Scripts/Web) + body with the game Services card (left) and a **2×2 grid** on the right
+      (Web health+cert · Firewall · PSM_Cmd · Test Suite) + Quick actions, all navigable (`SelectView`).
+      The Task tile shows ●OK/●error dots; the **Test Suite** card reads `testsuite\testsuite.log`
+      (`Core/TestSuiteReport.cs`) and shows ●PASS/●WARN/●FAIL of the last run. Fast data on the 3s timer;
+      heavy probes off-thread with TTL throttle 20s → instant opening, no re-probe at every view switch. Localized IT/EN (keys `Dash*`/`NavDashboard` in it.xaml **and** en.xaml + dynamic texts in `L.cs`).
+- [x] **Key Rotation** (`KeyRotationControl`, nav "🔑 Key Rotation", **dedicated view** + full-width Dashboard card):
+      rotation of the security keys (`ClientSecret`/`TokenSecret`/`PatchKeyHex` in
+      `GMSecurity.ini`, re-encryption of `update.sah` in the `.patch` files, invalidation of `GameSecuritySessions`).
+      **Self-sufficient Hub**: ESAH crypto ported to C# (`Core/SahCrypt.cs`, AES-256-GCM via bcrypt.dll,
+      byte-compatible with `sahcrypt.exe`) and exposed as CLI `--sah-encrypt/--sah-decrypt <in> <out> <64hex>`
+      (`App.RunSahCrypt`, exit 0/1/2). The `Rotate-ShaiyaKeys.ps1` (bundled in `keyrotation\ps1\`, editable
+      via "Modifica") orchestrates and calls that CLI (no more external `sahcrypt.exe`). **No server reboot**: the ps1, at the end of rotation, restarts ONLY `ps_game`+`ps_login` (stop→verify `Stopped`→5s→start),
+      which re-read `GMSecurity.ini`. Same logic for "Ruota ora" [Rotate now] and for the 04:00 task (`--run` of the ps1;
+      no `shutdown /r` action). Key fingerprint in the view = SHA-256[:8] (never in clear). Dashboard card
+      via `Core/KeyRotationReport.cs` (task state + `GMSecurity.ini` mtime), off-thread like the others.
 
 - [x] **AI (Hub Brain) — P1 + P2 + P3, tutti i blocchi pianificati chiusi** (`Core/Ai/`, nav "🧠 AI",
       `AiControl`): assistente LLM via **OpenRouter** (tool-calling) in chat. **P1**: SOLO tool T0
@@ -288,114 +277,110 @@ l'app chiede UAC (admin); `hub.settings.xml`/`hub.log` si creano accanto all'exe
       Dashboard dedicata (`AiReport`). Piano completo (dettaglio blocchi, roadmap futura) in
       `~\.claude\plans\ok-valutiamo-di-inserire-fluttering-rossum.md`.
 
-> **NB — pivot 2026-07-05:** la vista "Web jobs" (coda DB `Web_TaskJobs`) è stata **RIMOSSA** perché
-> ridondante con Script + Pianificati. I job del sito sono normali script pianificati (metti in `scripts\`,
-> usa ▶ Pianifica). Il worker.ps1/`ShaiyaSchedulerWorker` è eliminato dal server (era test).
+> **NB — pivot 2026-07-05:** the "Web jobs" view (DB queue `Web_TaskJobs`) has been **REMOVED** because
+> redundant with Script + Scheduled. The site's jobs are normal scheduled scripts (put them in `scripts\`,
+> use ▶ Pianifica). The worker.ps1/`ShaiyaSchedulerWorker` has been removed from the server (it was a test).
 
 ---
 
-## 8b. Web server + Settaggi sito — dettagli
+## 8b. Web server + Site Settings — details
 
-**Due connessioni SQL** (memoria `sql-accounts-split`):
-- **game** = impostazioni SQL correnti (`ShaiyaTaskAgent`, solo PSM_Cmd) → `usp_RunCommand` (ECONOMY).
-- **web** = `Ernoweb@` via variabili ambiente `DB_USER`/`DB_PASSWORD` (come il sito) → SOLO l'editor
-  Settaggi sito (`Web_Settings`). Configurabile in ⚙ Impostazioni → "CONNESSIONE SITO" (Env default / Windows / SQL login).
+**Two SQL connections** (memory `sql-accounts-split`):
+- **game** = current SQL settings (`ShaiyaTaskAgent`, PSM_Cmd only) → `usp_RunCommand` (ECONOMY).
+- **web** = `Ernoweb@` via environment variables `DB_USER`/`DB_PASSWORD` (like the site) → ONLY the Site Settings editor
+  (`Web_Settings`). Configurable in ⚙ Impostazioni → "CONNESSIONE SITO" [SITE CONNECTION] (Env default / Windows / SQL login).
 
-**Gotcha risolti (Web):**
-- `Invoke-WebRequest` HTTPS self-signed: NON usare scriptblock come `ServerCertificateValidationCallback`
-  (thread threadpool senza runspace → "There is no Runspace available"). Usare tipo **compilato**
-  `ICertificatePolicy` via `Add-Type`. Il cert probe SslStream è sincrono → scriptblock ok lì.
-- Parsing output sqlcmd (`-W -s "|"`): SELECT a **colonna singola senza nome** → header vuoto → NON contare
-  le righe. `WebSettingsRepo.Rows()` individua la riga separatore `---` e prende il resto. Valori settings
-  letti in HEX (UTF-16LE) per gestire `|`/newline.
-
----
-
-## 9. TODO / prossime implementazioni
-
-0. **Pagina "Task" del sito** — invariata; in futuro forse sola-lettura dei task pianificati (da decidere).
-1. **Wizard "nuovo server"** — procedura guidata che esegue in ordine gli step di
-   `A-Best-Installation-GUIDE` (SQL setup, PSM_Cmd install 00→07, servizi, task). Il modulo più grande.
-2. **Import script dalla cartella NAS** — bottone in Settings per copiare gli script aggiornati da
-   `5.Script-Server AUTO` dentro `sql\`/`ps1\` con un click (evita copia manuale post-rebuild).
-   Meglio ancora: cartella master `dist-scripts\` fuori da `bin\` + copia in output al build.
-2b. **Persistenza script fuori da bin** — spostare `sql\`/`ps1\` in un path stabile (es. `%ProgramData%\ShaiyaServerHub`)
-   così sopravvivono ai rebuild; oppure percorso configurabile in Settings.
-3. **Editor cadenza avanzato** — "esegui anche se mancato" (`/Z`, condizioni), preview del comando
-   schtasks generato. (WEEKLY multi-giorno, **MONTHLY** giorni+mesi, LOGON/BOOT/SHUTDOWN/**EVENT** già fatti.)
-4. **Toggle ON/OFF preset** — set predefinito di job noti (Auto-EXP, Auto-Boss, Backup DB 04:00,
-   pulizia log, watchdog ps_game) con un interruttore che crea/abilita il task giusto già configurato.
-5. **Log persistente + viewer** — filtro per livello, apertura `hub.log`, export.
-6. **Dashboard stato** — riquadro riassuntivo (servizi up/down, ultimi run task, spazio disco backup).
-7. **Audit canale comandi** — vista che legge `PSM_Cmd.dbo.GmCommandLog` (chi ha eseguito cosa).
-8. **Editor: syntax highlighting** — evidenziazione SQL/PS nell'editor (ora è testo semplice). ✅ base fatta.
-9. **Notifiche** — alert se un servizio va giù o un task fallisce (exit ≠ 0).
+**Resolved gotchas (Web):**
+- `Invoke-WebRequest` HTTPS self-signed: do NOT use a scriptblock as `ServerCertificateValidationCallback`
+  (threadpool thread without runspace → "There is no Runspace available"). Use a **compiled** type
+  `ICertificatePolicy` via `Add-Type`. The SslStream cert probe is synchronous → scriptblock ok there.
+- Parsing sqlcmd output (`-W -s "|"`): a SELECT with a **single unnamed column** → empty header → do NOT count
+  the rows. `WebSettingsRepo.Rows()` finds the `---` separator line and takes the rest. Settings values
+  read in HEX (UTF-16LE) to handle `|`/newlines.
 
 ---
 
-## 10. Gotcha / lezioni (non ripetere gli errori)
+## 9. TODO / next implementations
 
-- **MC1000 build WPF**: non referenziare `System.Web.Extensions` (trascina `System.Web`). Usare XmlSerializer.
-- **DragMove ruba il click**: mettere `MouseLeftButtonDown="DragWindow"` SOLO sul titolo, non sull'intero
-  Grid header, altrimenti i bottoni (X, ecc.) dentro l'header non ricevono il click. Glifo icona → `IsHitTestVisible=False`.
-- **ScrollBar tema**: serve stile **globale implicito** `TargetType="ScrollBar"` con template verticale +
-  orizzontale (trigger su `Orientation`), altrimenti restano bianche di Windows.
-- **Servizi = Windows services, non processi**: usare `ServiceController` (Start-Service/Stop-Service),
-  NON lanciare/killare gli exe. I nomi servizi vengono da `AutoAvvioServiziShaiya.ps1`.
-- **Nav Checked durante InitializeComponent**: i pannelli non esistono ancora → `ShowView` fa null-guard,
-  poi il ctor chiama `ShowView("dashboard")` esplicito (vista di default).
-- **RadioButton nav**: `GroupName="nav"` per mutua esclusione; stato attivo via trigger `IsChecked`.
-- **Dizionari IT/EN allineati (OBBLIGATORIO)**: ogni chiave nuova va in `Lang/it.xaml` **E** `Lang/en.xaml`
-  (mai una sola). Testi dinamici con numeri → `L.cs` con `S(it,en)`. **Verifica sempre con diff** delle
-  `x:Key` prima di considerare fatto: `grep -oP 'x:Key="\K[^"]+' it.xaml|sort -u` vs stesso su en.xaml →
-  `comm` deve dare zero differenze (atteso: N == N chiavi). Vedi memoria `always-localize-it-en`.
-- **Dashboard lag**: NON fare `schtasks`/`Discover`/probe PowerShell sincroni sul thread UI ad ogni
-  `ShowView` → freeze. Pesante in `Task.Run` + throttle TTL (i TextBlock tengono l'ultimo valore, riapertura
-  istantanea). Solo `ServiceMonitor` (API in-process, cheap) resta sincrono/nel timer 3s.
-- **Quoting schtasks / PowerShell (CRITICO)**: `ProcessStartInfo.Arguments` è UNA stringa ri-parsata da
-  `CreateProcess` → le **virgolette annidate vengono strippate**. TESTATO: `schtasks /TR "…"` con wrapper
-  `cmd /c ""prog" args > "log" 2>&1"` si rompe (schtasks vede `>` come argomento). Idem `powershell -Command "…"`
-  con doppie virgolette interne. **Soluzione**: passare lo script PowerShell via **`-EncodedCommand`** (Base64
-  UTF-16LE) → `ProcessRunner.RunPowerShellEncoded`. Per il log-wrapper si crea prima il task (azione semplice),
-  poi si **riscrive l'azione** con `New-ScheduledTaskAction`+`Set-ScheduledTask` via EncodedCommand (verificato:
-  Arguments memorizzati con tutte le virgolette intatte).
-- **Evento 7036**: usato da **più provider** (anche driver, es. WiFi `Netwtw08`) con schema `EventData` diverso.
-  SOLO il provider **`Service Control Manager`** ha `<Data Name='param1'>` (nome servizio) e `param2` (stato,
-  **LOCALIZZATO**: IT "in esecuzione"/"arrestato"). Lo scan filtra `ProviderName='Service Control Manager'`.
-  Il filtro EVENT di default matcha solo `param1` (nome servizio) per evitare la trappola del testo localizzato.
-- **Verifica sul server vs dev PC**: l'app gira SUL server (RDP), non sul PC di sviluppo. Test di *quoting*
-  (schtasks/PS) sono machine-independent; test che dipendono dal *contenuto* eventi (scan 7036) vanno verificati
-  sul server reale via SSH (`administrator@10.10.5.91`) — il dev PC può non avere eventi SCM 7036.
-- **ComboBox editabile ROTTA nel tema**: il template custom in `AppStyles.xaml` NON ha `PART_EditableTextBox`
-  → `IsEditable="True"` non mostra/aggiorna testo e `TextChanged` non scatta (preview "morta"). Per input
-  con ricerca usare **TextBox + ListBox** (vedi EventGenWindow), non combo editabili. Le combo NON editabili
-  (SelectionChanged/SelectedItem) funzionano.
-- **`Path.GetFileName*` esplode su virgolette**: `Illegal characters in path` se il Program di un task esistente
-  contiene `"` (task vecchi in Edit). NON usare `Path.*` su stringhe non fidate: `TaskLogging.IsSqlcmd` fa
-  parsing manuale (LastIndexOfAny `\`/`/`) + `StripQuotes`.
-- **`$ProgressPreference`**: PowerShell con stderr redirect emette lo stream *progress* come `#< CLIXML` su
-  stderr → catturato come output. `RunPowerShellEncoded` prepende `$ProgressPreference='SilentlyContinue'`.
-- **Delay trigger evento**: la `.xml` vecchia aveva `<Delay>PT1M</Delay>` (attende dopo l'evento — dà tempo a
-  server/SQL di partire). Nostro supporto: `ScheduleSpec.EventDelayMinutes`; primary via schtasks `/DELAY mmmm:ss`
-  (0001:00 = 1 min), extra via CIM `$e.Delay='PT1M'`. TaskXml parsa `<Delay>` (PT_H/_M/_S → minuti). Verificato.
-- **Più trigger per task**: `schtasks /Create` fa UN solo trigger. Gli extra si appendono via PowerShell
-  `Set-ScheduledTask` (`$t.Triggers += ...`): a tempo con `New-ScheduledTaskTrigger`, su evento con CIM
-  `New-CimInstance MSFT_TaskEventTrigger` (namespace `Root/Microsoft/Windows/TaskScheduler`, imposta
-  `.Enabled` + `.Subscription=<QueryList>`). Passare il tutto via `-EncodedCommand`. WEEKLY `-DaysOfWeek`
-  vuole i nomi inglesi interi (Monday…). In Edit il task si RICREA (`/F`) con tutti i trigger (TaskXml li parsa tutti).
-- **param2 evento 7036 = testo di stato**: sul server reale è **"running"/"stopped"** (OS EN), ma è comunque
-  LOCALIZZATO in generale. Il generatore lo rileva dagli eventi e classifica per keyword (`run`/`esec`, `stop`/`arrest`);
-  il default "qualsiasi cambio" (nessun `param2`) evita del tutto la trappola.
-- **Trigger MONTHLY: CIM NON lo sa ri-serializzare (CRITICO)**: `schtasks /SC MONTHLY` crea il
-  `CalendarTrigger/ScheduleByMonth`, MA `New-ScheduledTaskTrigger` **non ha `-Monthly`** e soprattutto
-  `Get-ScheduledTask | Set-ScheduledTask` (CIM) su un task che HA già un trigger mensile **fallisce**
-  (`Parametro non corretto`: il mensile torna come `MSFT_TaskTrigger` generico non round-trippabile).
-  Conseguenza subdola: `SetAction`/`AddExtraTriggers` (che passano da CIM) falliscono in silenzio → l'azione
-  resta con soli `Command`, **Arguments/WorkingDirectory/--log spariscono**. Soluzione: se un qualsiasi
-  trigger è mensile, costruire l'**intero task via COM** `Schedule.Service.RegisterTask` da **XML completo**
-  (`TaskSchedulerService.CreateViaXml` + `BuildTaskXml`/`BuildTriggerXml`, formato identico alla `.xml` del
-  Task Scheduler). `RegisterTask(path, xml, 6=CREATE_OR_UPDATE, 'SYSTEM', $null, 5=SERVICE_ACCOUNT)`.
-  Verificato: round-trippa DaysOfMonth/Months, Arguments e WorkingDirectory intatti.
+0. **"Task" page of the site** — unchanged; in the future maybe read-only view of scheduled tasks (to be decided).
+1. **"New server" wizard** — guided procedure that runs in order the steps of
+   `A-Best-Installation-GUIDE` (SQL setup, PSM_Cmd install 00→07, services, tasks). The largest module.
+2. **Import scripts from the NAS folder** — button in Settings to copy the updated scripts from
+   `5.Script-Server AUTO` into `sql\`/`ps1\` with one click (avoids manual copy after rebuild).
+   Even better: master folder `dist-scripts\` outside `bin\` + copy to output at build.
+2b. **Script persistence outside bin** — move `sql\`/`ps1\` to a stable path (e.g. `%ProgramData%\ShaiyaServerHub`)
+   so they survive rebuilds; or a configurable path in Settings.
+3. **Advanced cadence editor** — "run even if missed" (`/Z`, conditions), preview of the generated schtasks command. (WEEKLY multi-day, **MONTHLY** days+months, LOGON/BOOT/SHUTDOWN/**EVENT** already done.)
+4. **ON/OFF preset toggles** — default set of known jobs (Auto-EXP, Auto-Boss, DB Backup 04:00,
+   log cleanup, ps_game watchdog) with a switch that creates/enables the right, already configured task.
+5. **Persistent log + viewer** — filter by level, opening `hub.log`, export.
+6. **Status dashboard** — summary panel (services up/down, last task runs, backup disk space).
+7. **Command channel audit** — view that reads `PSM_Cmd.dbo.GmCommandLog` (who ran what).
+8. **Editor: syntax highlighting** — SQL/PS highlighting in the editor (now it is plain text). ✅ base done.
+9. **Notifications** — alert if a service goes down or a task fails (exit ≠ 0).
+
+---
+
+## 10. Gotchas / lessons (do not repeat the mistakes)
+
+- **MC1000 WPF build**: do not reference `System.Web.Extensions` (pulls in `System.Web`). Use XmlSerializer.
+- **DragMove steals the click**: put `MouseLeftButtonDown="DragWindow"` ONLY on the title, not on the whole
+  header Grid, otherwise the buttons (X, etc.) inside the header do not receive the click. Icon glyph → `IsHitTestVisible=False`.
+- **Theme ScrollBar**: needs a **global implicit** style `TargetType="ScrollBar"` with vertical +
+  horizontal template (triggers on `Orientation`), otherwise the white Windows ones remain.
+- **Services = Windows services, not processes**: use `ServiceController` (Start-Service/Stop-Service),
+  do NOT launch/kill the exes. The service names come from `AutoAvvioServiziShaiya.ps1`.
+- **Nav Checked during InitializeComponent**: the panels do not exist yet → `ShowView` does a null-guard,
+  then the ctor calls `ShowView("dashboard")` explicitly (default view).
+- **RadioButton nav**: `GroupName="nav"` for mutual exclusion; active state via `IsChecked` trigger.
+- **IT/EN dictionaries aligned (MANDATORY)**: every new key goes into `Lang/it.xaml` **AND** `Lang/en.xaml`
+  (never just one). Dynamic texts with numbers → `L.cs` with `S(it,en)`. **Always verify with a diff** of the
+  `x:Key`s before considering it done: `grep -oP 'x:Key="\K[^"]+' it.xaml|sort -u` vs the same on en.xaml →
+  `comm` must give zero differences (expected: N == N keys). See memory `always-localize-it-en`.
+- **Dashboard lag**: do NOT run synchronous `schtasks`/`Discover`/PowerShell probes on the UI thread at every
+  `ShowView` → freeze. Heavy work in `Task.Run` + TTL throttle (the TextBlocks keep the last value, instant reopening). Only `ServiceMonitor` (in-process API, cheap) stays synchronous/in the 3s timer.
+- **Quoting schtasks / PowerShell (CRITICAL)**: `ProcessStartInfo.Arguments` is ONE string re-parsed by
+  `CreateProcess` → **nested quotes get stripped**. TESTED: `schtasks /TR "…"` with wrapper
+  `cmd /c ""prog" args > "log" 2>&1"` breaks (schtasks sees `>` as an argument). Same for `powershell -Command "…"`
+  with inner double quotes. **Solution**: pass the PowerShell script via **`-EncodedCommand`** (Base64
+  UTF-16LE) → `ProcessRunner.RunPowerShellEncoded`. For the log wrapper, first create the task (simple action),
+  then **rewrite the action** with `New-ScheduledTaskAction`+`Set-ScheduledTask` via EncodedCommand (verified:
+  Arguments stored with all quotes intact).
+- **Event 7036**: used by **several providers** (including drivers, e.g. WiFi `Netwtw08`) with a different `EventData` schema.
+  ONLY the **`Service Control Manager`** provider has `<Data Name='param1'>` (service name) and `param2` (state,
+  **LOCALIZED**: IT "in esecuzione"/"arrestato"). The scan filters `ProviderName='Service Control Manager'`.
+  The default EVENT filter matches only `param1` (service name) to avoid the localized-text trap.
+- **Verification on the server vs dev PC**: the app runs ON the server (RDP), not on the development PC. Tests of *quoting*
+  (schtasks/PS) are machine-independent; tests that depend on the *content* of events (7036 scan) must be verified
+  on the real server via SSH (`administrator@10.10.5.91`) — the dev PC may not have SCM 7036 events.
+- **Editable ComboBox BROKEN in the theme**: the custom template in `AppStyles.xaml` does NOT have `PART_EditableTextBox`
+  → `IsEditable="True"` does not show/update text and `TextChanged` does not fire ("dead" preview). For input
+  with search use **TextBox + ListBox** (see EventGenWindow), not editable combos. Non-editable combos
+  (SelectionChanged/SelectedItem) work.
+- **`Path.GetFileName*` explodes on quotes**: `Illegal characters in path` if the Program of an existing task
+  contains `"` (old tasks in Edit). Do NOT use `Path.*` on untrusted strings: `TaskLogging.IsSqlcmd` does manual parsing
+  (LastIndexOfAny `\`/`/`) + `StripQuotes`.
+- **`$ProgressPreference`**: PowerShell with stderr redirect emits the *progress* stream as `#< CLIXML` on
+  stderr → captured as output. `RunPowerShellEncoded` prepends `$ProgressPreference='SilentlyContinue'`.
+- **Event trigger delay**: the old `.xml` had `<Delay>PT1M</Delay>` (waits after the event — gives time for
+  server/SQL to start). Our support: `ScheduleSpec.EventDelayMinutes`; primary via schtasks `/DELAY mmmm:ss`
+  (0001:00 = 1 min), extras via CIM `$e.Delay='PT1M'`. TaskXml parses `<Delay>` (PT_H/_M/_S → minutes). Verified.
+- **Multiple triggers per task**: `schtasks /Create` creates ONLY ONE trigger. The extras are appended via PowerShell
+  `Set-ScheduledTask` (`$t.Triggers += ...`): time-based with `New-ScheduledTaskTrigger`, event-based with CIM
+  `New-CimInstance MSFT_TaskEventTrigger` (namespace `Root/Microsoft/Windows/TaskScheduler`, set
+  `.Enabled` + `.Subscription=<QueryList>`). Pass everything via `-EncodedCommand`. WEEKLY `-DaysOfWeek`
+  requires the full English day names (Monday…). In Edit the task is RECREATED (`/F`) with all triggers (TaskXml parses all of them).
+- **param2 of event 7036 = status text**: on the real server it is **"running"/"stopped"** (OS EN), but it is still LOCALIZED in general. The generator detects it from the events and classifies by keyword (`run`/`esec`, `stop`/`arrest`);
+  the default "any change" (no `param2`) avoids the trap entirely.
+- **MONTHLY trigger: CIM CANNOT re-serialize it (CRITICAL)**: `schtasks /SC MONTHLY` creates the
+  `CalendarTrigger/ScheduleByMonth`, BUT `New-ScheduledTaskTrigger` **has no `-Monthly`** and, above all,
+  `Get-ScheduledTask | Set-ScheduledTask` (CIM) on a task that ALREADY has a monthly trigger **fails**
+  (`Parametro non corretto` [Incorrect parameter]: the monthly trigger comes back as a generic `MSFT_TaskTrigger` that cannot round-trip).
+  Subtle consequence: `SetAction`/`AddExtraTriggers` (which go through CIM) fail silently → the action
+  keeps only `Command`, **Arguments/WorkingDirectory/--log disappear**. Solution: if any
+  trigger is monthly, build the **entire task via COM** `Schedule.Service.RegisterTask` from **full XML**
+  (`TaskSchedulerService.CreateViaXml` + `BuildTaskXml`/`BuildTriggerXml`, format identical to the Task Scheduler `.xml`). `RegisterTask(path, xml, 6=CREATE_OR_UPDATE, 'SYSTEM', $null, 5=SERVICE_ACCOUNT)`.
+  Verified: round-trips DaysOfMonth/Months, Arguments and WorkingDirectory intact.
 - **cmd-redirect wrapper appende la UI e LOCKA il log (CRITICO)**: un'azione `cmd /c ""ShaiyaServerHub.exe" >
   "log" 2>&1"` **senza `--run`** è doppiamente rotta: (1) l'exe del Hub senza `--run` parte in **modalità UI**
   (WinExe headless) e **non termina mai** → il `cmd` genitore resta vivo per sempre; (2) il redirect `> log`
@@ -406,50 +391,50 @@ l'app chiede UAC (admin); `hub.settings.xml`/`hub.log` si creano accanto all'exe
   `TaskLogging.IsHubExe(program)`; in `NewTaskControl` create/edit si RIFIUTA l'exe del Hub senza `--run`
   (`L.HubExeNeedsRun`); in `Create` (schtasks) e `BuildTaskXml` (COM) l'exe del Hub non è **mai** avvolto in
   `cmd > log` (i task hub loggano via `--log`, non col redirect). Se ricapita: killa lo zombie in session 0.
-- **Key Rotation — crypto ESAH lato Hub (no segreti nel client)**: la crypto dei `.sah` è AES-256-GCM con
-  header **ESAH** a 64 byte (magic `ESAH`, ver 1, flag 1, nonce 12, tag 16). Portata in `Core/SahCrypt.cs`
-  (P/Invoke `bcrypt.dll`, byte-compat con `SahCryptTool/sahcrypt.exe`), chiave **sempre esplicita** (mai
-  hardcoded — l'Hub è lato server, chiave da `GMSecurity.ini`). Il tool C++ `SahCryptTool` ha rimosso
-  `kFixedKey` di proposito (commit `1a30a7c`, hardening): **NON ripristinarlo** (era chiave hardcoded =
-  bypass permanente). L'exe del Hub ha manifest `requireAdministrator` → la CLI crypt
-  (`--sah-encrypt/--sah-decrypt`) va invocata da processo **già elevato** (l'Hub) o dal task SYSTEM, altrimenti
-  "operazione richiede privilegi elevati". **Niente reboot** per applicare le chiavi: basta riavviare
-  `ps_game`+`ps_login` (rileggono `GMSecurity.ini`) — logica nel `Rotate-ShaiyaKeys.ps1`, usata sia da
-  "Ruota ora" sia dal task 04:00. Test su `.patch`/DB reali SOLO sul server, su **copia** in temp (produzione).
+- **Key Rotation — ESAH crypto on the Hub side (no secrets in the client)**: the `.sah` crypto is AES-256-GCM with
+  a 64-byte **ESAH** header (magic `ESAH`, ver 1, flag 1, nonce 12, tag 16). Ported to `Core/SahCrypt.cs`
+  (P/Invoke `bcrypt.dll`, byte-compatible with `SahCryptTool/sahcrypt.exe`), key **always explicit** (never
+  hardcoded — the Hub is server-side, key from `GMSecurity.ini`). The C++ tool `SahCryptTool` deliberately removed
+  `kFixedKey` (commit `1a30a7c`, hardening): **do NOT restore it** (it was a hardcoded key = a
+  permanent bypass). The Hub exe has a `requireAdministrator` manifest → the CLI crypt
+  (`--sah-encrypt/--sah-decrypt`) must be invoked from an **already elevated** process (the Hub) or from the SYSTEM task, otherwise
+  "operazione richiede privilegi elevati" [operation requires elevated privileges]. **No reboot** needed to apply the keys: just restart
+  `ps_game`+`ps_login` (they re-read `GMSecurity.ini`) — logic in `Rotate-ShaiyaKeys.ps1`, used by both
+  "Ruota ora" [Rotate now] and the 04:00 task. Test on real `.patch`/DB ONLY on the server, on a **copy** in temp (production).
 
 ---
 
-## 11. Repository GitHub
+## 11. GitHub Repository
 
 - Repo: **https://github.com/K3rn3l-P/ShaiyaServerHub** — branch `main`.
-- Git user: `K3rn3l-P`. Push via HTTPS (credential manager). `gh` CLI non su PATH bash → usare `git` diretto.
+- Git user: `K3rn3l-P`. Push via HTTPS (credential manager). `gh` CLI not on the bash PATH → use plain `git`.
 
-### Cosa NON committare mai (già in `.gitignore`)
-| Escluso | Perché |
+### What to NEVER commit (already in `.gitignore`)
+| Excluded | Why |
 |---|---|
 | `bin/` `obj/` `[Bb]in/` `[Oo]bj/` | Build output |
-| **`sql/` `ps1/`** | Script utente (vecchi/nuovi) — vivono solo sul server, aggiunti a runtime. **Non pushare** |
-| **`hub.settings.xml`** | Contiene la password SQL cifrata DPAPI → mai nel repo |
-| `hub.log` | Log runtime |
-| `.vs/` `*.user` `*.suo` | Roba Visual Studio locale |
+| **`sql/` `ps1/`** | User scripts (old/new) — they live only on the server, added at runtime. **Do not push** |
+| **`hub.settings.xml`** | Contains the SQL password encrypted with DPAPI → never in the repo |
+| `hub.log` | Runtime log |
+| `.vs/` `*.user` `*.suo` | Local Visual Studio files |
 
-> **Regola:** gli script `.sql`/`.ps1` NON vanno nel repo. Sono doppiamente ignorati (pattern `sql/`+`ps1/`
-> e stanno dentro `bin/`). Verifica prima di ogni push: `git ls-files | grep -E '\.sql$|\.ps1$'` deve essere vuoto.
+> **Rule:** the `.sql`/`.ps1` scripts must NOT go in the repo. They are ignored twice over (pattern `sql/`+`ps1/`
+> and they sit inside `bin/`). Check before every push: `git ls-files | grep -E '\.sql$|\.ps1$'` must be empty.
 
-### Workflow push
+### Push workflow
 ```
 git add -A
 git commit -m "..."
 git push               # main tracciato su origin/main
 ```
-Verifica pulizia staged: `git status --short` non deve mostrare file sotto `sql/`, `ps1/`, `bin/`, né `hub.settings.xml`.
+Check staged cleanup: `git status --short` must not show files under `sql/`, `ps1/`, `bin/`, nor `hub.settings.xml`.
 
 ---
 
-## 12. Riferimenti
+## 12. References
 
-- Tema/pattern UI sorgente: `C:\Users\lol\source\repo\shaiya-legacy-updater\PatchMaker`.
-- Script AUTO + canale comandi: `\\10.10.19.2\...\A-Best-Installation-GUIDE\5.Script-Server AUTO`
-  e `4.Installare prima questo\1.0.PSM_Cmd-SecureCommandChannel`.
-- Memorie Claude collegate: `project_shaiya_server_hub`, `project_psmagent_command_channel`,
-  `project_command_manager_port` (comando /mmake custom).
+- Source UI theme/pattern: `C:\Users\lol\source\repo\shaiya-legacy-updater\PatchMaker`.
+- AUTO scripts + command channel: `\\10.10.19.2\...\A-Best-Installation-GUIDE\5.Script-Server AUTO`
+  and `4.Installare prima questo\1.0.PSM_Cmd-SecureCommandChannel`.
+- Linked Claude memories: `project_shaiya_server_hub`, `project_psmagent_command_channel`,
+  `project_command_manager_port` (custom /mmake command).

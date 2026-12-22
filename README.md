@@ -1,13 +1,13 @@
 # ShaiyaServerHub — by K3rn3l
 
-Console locale di **automazione e controllo** del server Shaiya. Sostituisce l'esecuzione
-manuale degli script in `5.Script-Server AUTO` (SQL/PS1/BAT) e la creazione a mano dei
-Task Scheduler. **Uso solo locale, direttamente sul server** (per sicurezza).
+Local **automation and control** console for the Shaiya server. It replaces the manual execution
+of the scripts in `5.Script-Server AUTO` (SQL/PS1/BAT) and the manual creation of Task Scheduler
+tasks. **Local use only, directly on the server** (for security).
 
-Stack: **WPF, .NET Framework 4.8, C#** (SDK-style csproj). Zero dipendenze esterne — shella
-verso `sqlcmd`, `powershell`, `schtasks`, `explorer`. Tema dark/gold ripreso da PatchMaker.
+Stack: **WPF, .NET Framework 4.8, C#** (SDK-style csproj). Zero external dependencies — it shells out
+to `sqlcmd`, `powershell`, `schtasks`, `explorer`. Dark/gold theme taken from PatchMaker.
 
-## Struttura runtime
+## Runtime structure
 All'avvio l'app crea due cartelle accanto all'exe:
 
 ```
@@ -23,9 +23,9 @@ ShaiyaServerHub.exe
   hub.log            (log persistente)   ·   hub-tasks.log (task headless)
 ```
 
-Ogni area ha la sua cartella con dentro `sql\` e `ps1\`. Ogni apertura ricarica gli script → aggiungi nuovi script senza ricompilare.
+Each area has its own folder containing `sql\` and `ps1\`. Every opening reloads the scripts → add new scripts without recompiling.
 
-## Moduli
+## Modules
 1. **🏠 Dashboard** — **vista di default all'avvio**. Panoramica a colpo d'occhio di tutto il server, con
    **navigazione rapida** (le tessere e i bottoni portano alla vista relativa). Contiene: 4 **tessere KPI**
    cliccabili — *Servizi online* (`X/Y`, verde tutti su / oro parziale / rosso zero), *Task pianificati*
@@ -40,9 +40,9 @@ Ogni area ha la sua cartella con dentro `sql\` e `ps1\`. Ogni apertura ricarica 
    3s; le sonde pesanti (`schtasks`, probe web/firewall PowerShell, lettura log Test Suite) girano **off-thread**
    e con **throttle TTL 20s** — riaprire la Dashboard è istantaneo (nessun re-probe ad ogni switch di vista); ↻ Aggiorna forza il refresh.
 
-   > **Convenzione progetto:** ogni nuova finestra/scheda/funzione aggiunta al Hub deve **valutare una card
-   > "a colpo d'occhio" in Dashboard** (tessera KPI, card corpo o slot nella griglia 2×2) — Dashboard è il punto
-   > di sintesi del server. Quando si implementa un modulo nuovo, proporre la sua card e concordarne la forma.
+   > **Project convention:** every new window/tab/function added to the Hub must **evaluate a card
+   > "at a glance" in Dashboard** (KPI tile, body card or slot in the 2×2 grid) — Dashboard is the summary point
+   > summary point of the server. When implementing a new module, propose its card and agree on its form.
 2. **Script** — lista auto-scoperta di `scripts\sql\` e `scripts\ps1\`. `▶ Esegui` lancia subito con log live.
    **✎ Modifica** apre il file nell'**editor** integrato (modale, salva con `💾`/Ctrl+S, preserva la codifica);
    **＋ Nuovo file** crea un `.sql`/`.ps1`/`.bat` e lo apre subito. (Editor disponibile anche in Funzioni e Test Suite.)
@@ -63,95 +63,93 @@ Ogni area ha la sua cartella con dentro `sql\` e `ps1\`. Ogni apertura ricarica 
    scegli *quando* scattare _qualsiasi cambio / avvio / arresto_, il filtro XPath si genera da solo e "Usa
    nel task" imposta la cadenza **EVENT**). Dalla riga di uno script, **▶ Pianifica** apre lo stesso form in
    un **modale** (`NewTaskControl` condiviso).
-4. **Task pianificati** — lista dei task di `\ShaiyaServerHub\`: **▶ Ora** (avvia subito, test),
-   **✎ Modifica** (modale precompilato dai valori attuali del task, letti da `schtasks /Query /XML`),
-   Abilita / Disabilita / Rimuovi, e **🪟 Task Scheduler** (apre la GUI di Windows per modifiche avanzate).
-   Ogni operazione mostra l'esito (verde/rosso) in cima al pannello.
-5. **Stato servizi** — presenza processi `ps_game`, `ps_login`, `PSM_Agent`, `sqlservr`, … con
-   Stop e Avvia (via script di avvio configurato).
-6. **🌐 Web server** — controllo del web server del sito (XAMPP/Apache ora, IIS predisposto via
-   `IWebServer`). Stato/Start/Stop/Riavvio del servizio (`Apache2.4`), **health check** (sonda
-   `Updater/api/status.php` → web/game OK, metriche `mod_status ?auto`, **scadenza certificato TLS**
-   dal handshake reale su 443), rigenera SSL (`genera_chiavi_ssl-*.ps1`), backup web, apri webroot/log,
-   e **⚙ Settaggi sito** → editor di `PS_WebSite.dbo.Web_Settings` (via account `Ernoweb@`): chiavi
-   raggruppate per categoria (Drops · Permessi · Lucky Chest · Scheduler · Altri), validazione JSON per
-   i `*_Permissions`, righe read-only per heartbeat/secret. Salva testo grezzo (il sito rilegge con `json_decode`).
-7. **⚙ Impostazioni** — **connessione SQL di gioco** (server, auth Windows `-E` / SQL login, database) +
-   bottone **canale comandi**; **connessione SQL del sito** separata (Env = variabili `DB_USER`/`DB_PASSWORD`
-   come il sito / Windows / SQL login) + database sito, usata dall'editor Settaggi sito; config **web
-   server** (tipo XAMPP/IIS, path, URL health).
-8. **🔑 Key Rotation** — rotazione delle chiavi di sicurezza (`ClientSecret`/`TokenSecret`/`PatchKeyHex` in
-   `GMSecurity.ini`), ri-cifratura di `update.sah` nelle `.patch`, invalidazione delle sessioni di gioco.
-   L'Hub è **autosufficiente**: la crypto ESAH (AES-256-GCM) è integrata (`Core\SahCrypt.cs`) ed esposta come
-   CLI (`--sah-encrypt/--sah-decrypt`), quindi niente più `sahcrypt.exe` esterno — lo `Rotate-ShaiyaKeys.ps1`
-   (editabile con **✎ Modifica**) la richiama. **▶ Ruota ora** esegue la rotazione e **riavvia solo
-   `ps_game`+`ps_login`** (che rileggono `GMSecurity.ini`) → **nessun reboot del server**. **🕑 Installa task
-   04:00** pianifica la rotazione notturna con la stessa logica. Le chiavi correnti sono mostrate come
-   **fingerprint SHA-256** (mai in chiaro). Ha una card dedicata in Dashboard.
-9. **🧠 AI (Hub Brain)** — assistente AI (LLM via OpenRouter) che osserva il server e risponde in chat:
-   servizi, firewall, salute web, esiti Test Suite, task pianificati, comandi slash configurati
-   (`GmCommandAllowlist`), query SQL in sola lettura (login dedicato `ShaiyaAiReader`), ricerca web
-   (SearXNG) per mitigazioni/best-practice, connessioni/telemetria di sicurezza (`connection_census`/
-   `security_telemetry`) e i propri file (`read_hub_file`). **Stato attuale (P1+P2+P3)**: oltre
-   all'osservazione, agisce con guardrail nel codice (`PolicyGate`/`Invariants`/`EscalationEngine`) —
-   riavvia da sola servizi di gioco caduti (T1, auto-heal + sweep proattivo `WatchLoop`), espelle
-   giocatori (T2), blocca temporaneamente un IP (T2, `temp_block_ip`, si rimuove da solo alla scadenza),
-   rilancia un task pianificato (T3, sempre approvazione) e **banna un account** (T3, `ban_player`,
-   azione irreversibile — richiede SEMPRE approvazione manuale via Telegram, mai automatica). Può anche
-   scrivere e verificare nuovi controlli di sicurezza (`write_ai_test_script`/`run_ai_test_script`,
-   sempre in sola lettura, area separata dalla Test Suite di produzione). Impara nel tempo: annota da
-   sola pattern utili (falsi positivi confermati, account chiariti come di test) in note che rilegge
-   automaticamente nei turni futuri. Impostazioni (API key, Telegram, login SQL read-only + login ban
-   dedicato, SearXNG) nel dialog **⚙ Impostazioni**.
+4. **Scheduled tasks** [Task pianificati] — list of the tasks in `\ShaiyaServerHub\`: **▶ Ora** [Run now] (starts immediately, for testing),
+   **✎ Modifica** [Edit] (modal prefilled with the task's current values, read from `schtasks /Query /XML`),
+   Abilita [Enable] / Disabilita [Disable] / Rimuovi [Remove], and **🪟 Task Scheduler** (opens the Windows GUI for advanced changes).
+   Each operation shows its outcome (green/red) at the top of the panel.
+5. **Service status** [Stato servizi] — presence of processes `ps_game`, `ps_login`, `PSM_Agent`, `sqlservr`, … with
+   Stop and Start (via the configured startup script).
+6. **🌐 Web server** — control of the site's web server (XAMPP/Apache now, IIS prepared via
+   `IWebServer`). Status/Start/Stop/Restart of the service (`Apache2.4`), **health check** (probe
+   `Updater/api/status.php` → web/game OK, `mod_status ?auto` metrics, **TLS certificate expiry**
+   from the real handshake on 443), regenerate SSL (`genera_chiavi_ssl-*.ps1`), web backup, open webroot/log,
+   and **⚙ Settaggi sito** [Site settings] → editor of `PS_WebSite.dbo.Web_Settings` (via account `Ernoweb@`): keys
+   grouped by category (Drops · Permissions · Lucky Chest · Scheduler · Other), JSON validation for
+   the `*_Permissions`, read-only rows for heartbeat/secret. Saves raw text (the site re-reads with `json_decode`).
+7. **⚙ Impostazioni** [Settings] — **game SQL connection** (server, Windows auth `-E` / SQL login, database) +
+   the **canale comandi** [command channel] button; **site SQL connection** separate (Env = variables `DB_USER`/`DB_PASSWORD`
+   as the site / Windows / SQL login) + site database, used by the Site settings editor; **web
+   server** config (type XAMPP/IIS, path, health URL).
+8. **🔑 Key Rotation** — rotation of the security keys (`ClientSecret`/`TokenSecret`/`PatchKeyHex` in
+   `GMSecurity.ini`), re-encryption of `update.sah` in the `.patch` files, invalidation of game sessions.
+   The Hub is **self-sufficient**: the ESAH crypto (AES-256-GCM) is built in (`Core\SahCrypt.cs`) and exposed as a
+   CLI (`--sah-encrypt/--sah-decrypt`), so no more external `sahcrypt.exe` — the `Rotate-ShaiyaKeys.ps1`
+   (editable with **✎ Modifica** [Edit]) calls it. **▶ Ruota ora** [Rotate now] runs the rotation and **restarts only
+   `ps_game`+`ps_login`** (which re-read `GMSecurity.ini`) → **no server reboot**. **🕑 Installa task
+   04:00** [Install 04:00 task] schedules the nightly rotation with the same logic. The current keys are shown as
+   **SHA-256 fingerprints** (never in plain text). It has a dedicated card in the Dashboard.
+9. **🧠 AI (Hub Brain)** — AI assistant (LLM via OpenRouter) that observes the server and answers in chat:
+   services, firewall, web health, Test Suite results, scheduled tasks, configured slash commands
+   (`GmCommandAllowlist`), read-only SQL queries (dedicated login `ShaiyaAiReader`), web search
+   (SearXNG) for mitigations/best practices, connections/security telemetry (`connection_census`/
+   `security_telemetry`) and its own files (`read_hub_file`). **Current status (P1+P2+P3)**: beyond
+   observing, it acts with guardrails in the code (`PolicyGate`/`Invariants`/`EscalationEngine`) —
+   it restarts game services that have gone down by itself (T1, auto-heal + proactive `WatchLoop` sweep), kicks players (T2), temporarily blocks an IP (T2, `temp_block_ip`, removes itself at expiry),
+   re-runs a scheduled task (T3, always with approval) and **bans an account** (T3, `ban_player`,
+   irreversible action — ALWAYS requires manual approval via Telegram, never automatic). It can also
+   write and verify new security checks (`write_ai_test_script`/`run_ai_test_script`,
+   always read-only, separate area from the production Test Suite). It learns over time: it notes on its own useful patterns (confirmed false positives, accounts clarified as test) in notes that it re-reads
+   automatically in future turns. Settings (API key, Telegram, read-only SQL login + dedicated ban login,
+   SearXNG) in the **⚙ Impostazioni** [Settings] dialog.
 
-> I "job del sito" (EXP notice, ecc.) sono normali script pianificati: mettili in `scripts\` e usa
-> **▶ Pianifica** / la vista **Pianificati** come qualsiasi altro task. Non c'è una vista dedicata separata.
+> The "site jobs" (EXP notice, etc.) are normal scheduled scripts: put them in `scripts\` and use
+> **▶ Pianifica** [Schedule] / the **Pianificati** [Scheduled] view like any other task. There is no separate dedicated view.
 
-## Dove finiscono i task pianificati
-I task creati dall'app vivono in una **cartella dedicata** del Task Scheduler:
+## Where scheduled tasks end up
+The tasks created by the app live in a **dedicated folder** of the Task Scheduler:
 `Task Scheduler Library\ShaiyaServerHub`.
 
-- **Come trovarli**: apri *Utilità di pianificazione* (taskschd.msc) → *Libreria Utilità di pianificazione*
-  → cartella **ShaiyaServerHub** (è una cartella di primo livello, sorella di `Microsoft`, **non** dentro).
-- **Perché una cartella**: raggruppa i task dell'app (facili da trovare/rimuovere, non si mischiano ai tuoi);
-  è anche la cartella che la vista "Pianificati" interroga.
-- **Come funzionano**: identici a qualsiasi altro Scheduled Task. Girano come **NT AUTHORITY\SYSTEM**
-  a **livello massimo** (`/RU SYSTEM /RL HIGHEST`) → nessun problema di permessi (anzi, il massimo).
-  L'azione richiama l'exe con `--run "<script>"` (headless). Puoi eseguirli anche a mano dalla GUI
-  (tasto destro → *Esegui*): fanno la stessa cosa dello scatto pianificato.
-- **Nota**: girando come SYSTEM, gli script del **canale comandi** (`/mmake`, `/exp2xenable`) richiedono
-  che il login `NT AUTHORITY\SYSTEM` sia in `GmCallerProfile` (vedi sezione sotto), oppure usare auth
-  `ShaiyaTaskAgent`. Gli altri script (backup, notice, pulizia) non hanno questo requisito.
+- **How to find them**: open *Task Scheduler* (taskschd.msc) → *Task Scheduler Library*
+  → folder **ShaiyaServerHub** (it is a top-level folder, sibling of `Microsoft`, **not** inside it).
+- **Why a folder**: it groups the app's tasks (easy to find/remove, they don't mix with yours);
+  it is also the folder the **Pianificati** [Scheduled] view queries.
+- **How they work**: identical to any other Scheduled Task. They run as **NT AUTHORITY\SYSTEM**
+  at **highest level** (`/RU SYSTEM /RL HIGHEST`) → no permission issues (quite the opposite, the highest).
+  The action calls the exe with `--run "<script>"` (headless). You can also run them by hand from the GUI
+  (right-click → *Run* [Esegui]): they do the same thing as the scheduled trigger.
+- **Note**: running as SYSTEM, the scripts of the **command channel** (`/mmake`, `/exp2xenable`) require
+  that the `NT AUTHORITY\SYSTEM` login be in `GmCallerProfile` (see section below), or use auth
+  `ShaiyaTaskAgent`. The other scripts (backup, notice, cleanup) have no such requirement.
 
-## ⚠️ Canale comandi PSM_Cmd (importante)
-Gli script che usano `usp_RunCommand` (Auto-Boss `/mmake`, Auto-EXP `/exp2xenable`) sono negati
-(-3) se il login SQL non è in `PSM_Cmd.dbo.GmCallerProfile`. In **Windows auth (-E)** il login è
-sysadmin → NON è in profilo → DENIED.
+## ⚠️ PSM_Cmd command channel (important)
+Scripts that use `usp_RunCommand` (Auto-Boss `/mmake`, Auto-EXP `/exp2xenable`) are denied
+(-3) if the SQL login is not in `PSM_Cmd.dbo.GmCallerProfile`. In **Windows auth (-E)** the login is
+sysadmin → it is NOT in the profile → DENIED.
 
-Fix nell'app: ⚙ Impostazioni → **"Abilita questo login nel canale comandi (ECONOMY)"** registra
-il login corrente con tier ECONOMY. In alternativa usa auth **SQL login = ShaiyaTaskAgent**.
+Fix in the app: ⚙ Impostazioni [Settings] → **"Abilita questo login nel canale comandi (ECONOMY)"** [Enable this login in the command channel (ECONOMY)] registers
+the current login with ECONOMY tier. Alternatively use auth **SQL login = ShaiyaTaskAgent**.
 
-## Due account SQL (non intercambiabili)
-- **`ShaiyaTaskAgent`** = solo **`PSM_Cmd`** → `usp_RunCommand` (tier ECONOMY: `/exp2xenable`, `/mmake`).
-  È la **connessione di gioco** dell'Hub (usata da tutti gli script SQL / task).
-- **`Ernoweb@`** = account del **sito web**, credenziali nelle **variabili d'ambiente** `DB_USER`/`DB_PASSWORD`.
-  Accede a **`PS_WebSite`**. È la **connessione del sito**, usata SOLO dall'editor **Settaggi sito**
-  (`Web_Settings`). In Impostazioni si configura a parte (default = variabili ambiente).
+## Two SQL accounts (not interchangeable)
+- **`ShaiyaTaskAgent`** = only **`PSM_Cmd`** → `usp_RunCommand` (ECONOMY tier: `/exp2xenable`, `/mmake`).
+  It is the Hub's **game connection** (used by all SQL scripts / tasks).
+- **`Ernoweb@`** = the **website** account, credentials in the **environment variables** `DB_USER`/`DB_PASSWORD`.
+  It accesses **`PS_WebSite`**. It is the **site connection**, used ONLY by the **Settaggi sito** [Site settings] editor
+  (`Web_Settings`). In Impostazioni [Settings] it is configured separately (default = environment variables).
 
-## Script di default (DefaultScripts\ + .env)
-Gli script di default vivono, versionati, in `ShaiyaServerHub\DefaultScripts\` con la stessa
-struttura del runtime (`scripts\ functions\ testsuite\`, ognuna con `sql\`+`ps1\`).
+## Default scripts (DefaultScripts\ + .env)
+The default scripts live, under version control, in `ShaiyaServerHub\DefaultScripts\` with the same
+structure as the runtime (`scripts\ functions\ testsuite\`, each with `sql\`+`ps1\`).
 
-- **Nel repo** i segreti sono **placeholder** (`<<CAMBIA_PASSWORD_...>>`): niente password su GitHub.
+- **In the repo** the secrets are **placeholders** (`<<CAMBIA_PASSWORD_...>>`): no passwords on GitHub.
 - Le **password reali** stanno in `ShaiyaServerHub\.env` (in `.gitignore`, mai committato).
 
-## Build + copia (due script, path relativi)
-Due soli script — funzionano ovunque tu sposti il repo:
+## Build + copy (two scripts, relative paths)
+Only two scripts — they work wherever you move the repo:
 
-| File | Dove | Cosa fa |
+| File | Where | What it does |
 |---|---|---|
-| **`ShaiyaServerHub\Build-And-Copy.ps1`** | dir progetto | Fa TUTTO: `dotnet build` Release/Debug → copia `DefaultScripts\` in `bin\<Config>\ShaiyaServerHub\` → **inietta le password dal `.env`** → copia il `.env`. |
-| **`build-and-copy.bat`** | root repo | Doppio click → lancia il ps1. `build-and-copy.bat Debug` per Debug. |
+| **`ShaiyaServerHub\Build-And-Copy.ps1`** | project dir | Does EVERYTHING: `dotnet build` Release/Debug → copies `DefaultScripts\` into `bin\<Config>\ShaiyaServerHub\` → **injects the passwords from the `.env`** → copies the `.env`. |
+| **`build-and-copy.bat`** | repo root | Double click → runs the ps1. `build-and-copy.bat Debug` for Debug. |
 
 ```
 # equivalente da riga di comando:
@@ -159,17 +157,17 @@ powershell -File ShaiyaServerHub\Build-And-Copy.ps1            # Release
 powershell -File ShaiyaServerHub\Build-And-Copy.ps1 -Config Debug
 ```
 
-Risultato: `bin\Release\ShaiyaServerHub\` (cartella rinominata dal csproj, non `net48`) = exe +
-cartelle script **funzionanti** (password reali) + `.env`, pronto per copia-incolla sul server.
-**Non** c'è più un target MSBuild: la copia la fa solo il ps1.
+Result: `bin\Release\ShaiyaServerHub\` (folder renamed by the csproj, not `net48`) = exe +
+script folders **working** (real passwords) + `.env`, ready for copy-paste onto the server.
+**There is no longer** an MSBuild target: the copy is done only by the ps1.
 
-> ⚠️ Senza `.env` (es. clone pulito) gli script install PSM_Cmd restano con i placeholder:
-> riempili a mano prima di eseguirli. Per aggiornare i default modifica `DefaultScripts\`
-> (placeholder per i segreti) e, se cambi una password, aggiorna il `.env`.
+> ⚠️ Without `.env` (e.g. a clean clone) the PSM_Cmd install scripts keep the placeholders:
+> fill them in by hand before running them. To update the defaults edit `DefaultScripts\`
+> (placeholders for the secrets) and, if you change a password, update the `.env`.
 
-## TODO (prossimo)
-- Pagina "Task" del **sito web**: al momento invariata; in futuro forse sola-lettura dei task pianificati
-  (da decidere). Il vecchio worker.ps1 / coda `Web_TaskJobs` è dismesso (era di test).
-- Wizard "nuovo server" (esegue in ordine gli step di `A-Best-Installation-GUIDE`).
-- Import automatico degli script dalla cartella NAS.
-- Editor: syntax highlighting SQL/PS + preview del comando schtasks generato.
+## TODO (next)
+- "Tasks" page of the **website**: currently unchanged; in the future perhaps read-only access to scheduled tasks
+  (to be decided). The old worker.ps1 / queue `Web_TaskJobs` is retired (it was for testing).
+- "New server" wizard (runs the steps of `A-Best-Installation-GUIDE` in order).
+- Automatic import of scripts from the NAS folder.
+- Editor: SQL/PS syntax highlighting + preview of the generated schtasks command.
