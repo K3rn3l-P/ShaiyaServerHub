@@ -104,5 +104,6 @@ The [system map](docs/SYSTEM-MAP.md) shows how all the projects fit together.
 ## Credits
 
 - K3rn3l: author of ShaiyaServerHub.
-- [K3rn3l-P/shaiya-legacy-updater](https://github.com/K3rn3l-P/shaiya-legacy-updater): origin of the ESAH encryption code in `SahCrypt.cs`, and of the dark and gold theme (from its `PatchMaker`).
+- [K3rn3l-P/shaiya-legacy-updater](https://github.com/K3rn3l-P/shaiya-legacy-updater): origin of the ESAH encryption code in `SahCrypt.cs`.
+- [K3rn3l-P/ShaiyaWebsite](https://github.com/K3rn3l-P/ShaiyaWebsite): where the gold colour `#E8C881` of the dark and gold theme first appears, written by Vasil in the original project `ashershaiya/ShaiyaWebsite`; the theme was taken from the `PatchMaker` of shaiya-legacy-updater.
 - Sysinternals Autoruns: used, after a download from within the application, to detect new autostart entries.
