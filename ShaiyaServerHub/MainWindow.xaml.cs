@@ -756,7 +756,9 @@ namespace ShaiyaServerHub
             {
                 FuncArea.Log("── Installa/Ripara PSM_Cmd ──");
                 FuncArea.Log("Prerequisiti: PSMagent.signed.dll in C:\\ShaiyaServer\\PSM_Client, login sysadmin, password aggiornate in 01/04.");
-                await FuncArea.RunAllSqlAsync();
+                // 06 toglie la vecchia procedura: va fatto solo dopo aver ripuntato e testato i chiamanti (passo manuale 05).
+                bool ok = await FuncArea.RunAllSqlAsync(stopOnError: true, skip: "06_remove_old.sql");
+                FuncArea.Log(ok ? L.PsmInstallDone : L.PsmInstallStopped);
                 FuncArea.Log("Suggerito: ora premi 'Verifica PSM_Cmd' per confermare.");
             }
             finally { if (btn != null) btn.IsEnabled = true; }

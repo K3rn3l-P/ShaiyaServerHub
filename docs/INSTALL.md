@@ -69,9 +69,8 @@ Folder `functions\psm_cmd-scc\sql`. Run the files as `sysadmin`, in this order, 
 | 7 | `06_remove_old.sql` | Drops the old `Command` procedure and assembly from `PS_GameDefs`, sets `TRUSTWORTHY OFF` |
 | 8 | `07_verify.sql` | Checks the installation and sends one test notice |
 
-> **Warning:** **⬇ Install / Repair PSM_Cmd** runs all eight files in one go and continues after a script fails.
-> `06_remove_old.sql` therefore runs even if the new channel is not working or your callers still use the old procedure,
-> and in-game notices sent through it stop working.
+**⬇ Install / Repair PSM_Cmd** runs these files in order and stops at the first error. It never runs `06_remove_old.sql`: run that one by hand,
+because it removes the procedure your callers may still be using. The script itself refuses to run if `PSM_Cmd` is not installed.
 
 On a server that already uses the old `Command` procedure:
 

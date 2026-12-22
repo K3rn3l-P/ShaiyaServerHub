@@ -38,8 +38,8 @@ For security, use it locally, directly on the server. It is a WPF application wr
 4. Start `ShaiyaServerHub.exe` and accept the administrator prompt.
 5. Set up the database and services as described in the [installation guide](docs/INSTALL.md).
 
-> **Warning:** read [the command channel steps](docs/INSTALL.md#install-the-command-channel) before pressing **Install / Repair PSM_Cmd**.
-> It also removes the old command procedure from `PS_GameDefs`.
+> **Note:** read [the command channel steps](docs/INSTALL.md#install-the-command-channel) before pressing **Install / Repair PSM_Cmd**.
+> The old command procedure in `PS_GameDefs` is removed only when you run `06_remove_old.sql` by hand.
 
 ## Before you use it
 

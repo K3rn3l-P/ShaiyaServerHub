@@ -13,7 +13,8 @@ namespace ShaiyaServerHub.Core.Ai
         public string Decision;          // "approve" | "deny" | "takeover"
         public string ActionId;          // Id di ActionQueue.PendingAction
         public string CallbackQueryId;   // per answerCallbackQuery (toglie lo spinner sul telefono)
-        public string FromUser;
+        public string FromUser;          // username: solo per log/notifiche, si può cambiare e può mancare
+        public string FromUserId;        // ID numerico fisso: è questo che decide se il click vale
     }
 
     /// <summary>Un messaggio di testo libero (non un click su bottone) — per la chat 2 vie via Telegram.</summary>
@@ -21,6 +22,7 @@ namespace ShaiyaServerHub.Core.Ai
     {
         public string Text;
         public string FromUser;
+        public string FromUserId;
         public string ChatId;   // confrontato con HubSettings.TelegramChatId prima di processarlo — MAI rispondere a chat non configurate
     }
 
@@ -129,7 +131,7 @@ namespace ShaiyaServerHub.Core.Ai
                                         ? chatIdEl.GetInt64().ToString() : null;
                                     string fromUserMsg = msgEl.TryGetProperty("from", out var fromElMsg) && fromElMsg.TryGetProperty("username", out var unMsg)
                                         ? unMsg.GetString() : null;
-                                    textMessages.Add(new TelegramTextMessage { Text = text, FromUser = fromUserMsg, ChatId = chatId });
+                                    textMessages.Add(new TelegramTextMessage { Text = text, FromUser = fromUserMsg, FromUserId = ReadUserId(msgEl), ChatId = chatId });
                                 }
                                 continue;
                             }
@@ -147,7 +149,8 @@ namespace ShaiyaServerHub.Core.Ai
                                 ActionId = data.Substring(sep + 1),
                                 CallbackQueryId = cq.TryGetProperty("id", out var idEl) ? idEl.GetString() : null,
                                 FromUser = cq.TryGetProperty("from", out var fromEl) && fromEl.TryGetProperty("username", out var un)
-                                    ? un.GetString() : null
+                                    ? un.GetString() : null,
+                                FromUserId = ReadUserId(cq)
                             });
                         }
                     }
@@ -156,6 +159,10 @@ namespace ShaiyaServerHub.Core.Ai
             catch (Exception ex) { error = "Errore polling Telegram: " + ex.Message; }
             return result;
         }
+
+        /// <summary>ID numerico di chi ha scritto o premuto ("from.id"); null se Telegram non lo indica.</summary>
+        private static string ReadUserId(JsonElement el) =>
+            el.TryGetProperty("from", out var from) && from.TryGetProperty("id", out var id) ? id.GetInt64().ToString() : null;
 
         /// <summary>
         /// Indicatore "sta scrivendo…" — dura al massimo ~5s lato Telegram (docs ufficiali), va
@@ -197,13 +204,13 @@ namespace ShaiyaServerHub.Core.Ai
         }
 
         /// <summary>Toglie lo spinner di caricamento sul bottone premuto (cosmetico, best-effort).</summary>
-        public static void AnswerCallback(string botToken, string callbackQueryId, string text)
+        public static void AnswerCallback(string botToken, string callbackQueryId, string text, bool alert = false)
         {
             if (string.IsNullOrWhiteSpace(botToken) || string.IsNullOrWhiteSpace(callbackQueryId)) return;
             try
             {
                 var payload = new Dictionary<string, object>
-                { ["callback_query_id"] = callbackQueryId, ["text"] = text ?? "", ["show_alert"] = false };
+                { ["callback_query_id"] = callbackQueryId, ["text"] = text ?? "", ["show_alert"] = alert };
                 PostOk(botToken, "answerCallbackQuery", payload, out _);
             }
             catch { /* cosmetico, non deve mai bloccare il flusso reale */ }

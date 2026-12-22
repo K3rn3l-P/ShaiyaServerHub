@@ -68,6 +68,14 @@ namespace ShaiyaServerHub.Core.Ai
 
             foreach (var cb in callbacks)
             {
+                // In un gruppo i bottoni li vede chiunque: decide solo chi è autorizzato.
+                if (!_settings.IsTelegramUserAllowed(cb.FromUserId))
+                {
+                    TelegramClient.AnswerCallback(_settings.TelegramBotToken, cb.CallbackQueryId, L.TgNotAllowed(cb.FromUserId), alert: true);
+                    App.WriteLog("AI-APPROVAL-WATCHDOG", $"click RIFIUTATO su {cb.ActionId} ({cb.Decision}): utente {cb.FromUser ?? "?"} (ID {cb.FromUserId ?? "?"}) non autorizzato.");
+                    continue;
+                }
+
                 if (!ActionQueue.TryGet(cb.ActionId, out var action) || action.Status != PendingActionStatus.Pending)
                 {
                     TelegramClient.AnswerCallback(_settings.TelegramBotToken, cb.CallbackQueryId, "Azione già risolta o non trovata.");
@@ -149,6 +157,14 @@ namespace ShaiyaServerHub.Core.Ai
                 if (string.IsNullOrEmpty(m.ChatId) || !string.Equals(m.ChatId, _settings.TelegramChatId, StringComparison.Ordinal))
                 {
                     App.WriteLog("AI-APPROVAL-WATCHDOG", $"messaggio Telegram da chat non configurata ({m.ChatId}) ignorato.");
+                    continue;
+                }
+
+                // Stessa regola dei bottoni: anche una richiesta scritta può far agire l'AI. Nessuna risposta
+                // in chat, altrimenti in un gruppo il bot commenterebbe ogni messaggio.
+                if (!_settings.IsTelegramUserAllowed(m.FromUserId))
+                {
+                    App.WriteLog("AI-APPROVAL-WATCHDOG", $"messaggio Telegram ignorato: utente {m.FromUser ?? "?"} (ID {m.FromUserId ?? "?"}) non autorizzato.");
                     continue;
                 }
 

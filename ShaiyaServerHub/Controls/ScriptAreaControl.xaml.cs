@@ -261,14 +261,15 @@ namespace ShaiyaServerHub.Controls
             LogVerdict(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(item.Name, status) });
         }
 
-        /// <summary>Esegue SOLO gli SQL in ordine (usato dall'install PSM_Cmd).</summary>
-        public Task RunAllSqlAsync()
+        /// <summary>Esegue SOLO gli SQL in ordine (usato dall'install PSM_Cmd). <paramref name="skip"/>: nome di uno
+        /// script da saltare. Ritorna true se tutti gli script previsti sono stati eseguiti senza errori.</summary>
+        public Task<bool> RunAllSqlAsync(bool stopOnError = false, string skip = null)
         {
-            if (_repo == null || _runner == null) return Task.CompletedTask;
+            if (_repo == null || _runner == null) return Task.FromResult(false);
             if (_items == null) Reload();
-            var list = _items.Where(s => s.Kind == ScriptKind.Sql)
+            var list = _items.Where(s => s.Kind == ScriptKind.Sql && !string.Equals(s.Name, skip, StringComparison.OrdinalIgnoreCase))
                              .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            return RunListAsync(list);
+            return RunListAsync(list, stopOnError);
         }
 
         /// <summary>Esegue TUTTO: prima gli SQL, poi PS1/BAT (ognuno in ordine di nome).</summary>
@@ -284,9 +285,9 @@ namespace ShaiyaServerHub.Controls
         }
 
         /// <summary>Esegue una lista di script in ordine, con badge per-script + riassunto finale.</summary>
-        private async Task RunListAsync(List<ScriptItem> items)
+        private async Task<bool> RunListAsync(List<ScriptItem> items, bool stopOnError = false)
         {
-            if (items == null || items.Count == 0) { Log("Nessuno script da eseguire in " + _repo.Root); return; }
+            if (items == null || items.Count == 0) { Log("Nessuno script da eseguire in " + _repo.Root); return false; }
             Log($"── Esecuzione {items.Count} script in ordine ──");
 
             var results = new List<KeyValuePair<string, string>>();
@@ -295,7 +296,13 @@ namespace ShaiyaServerHub.Controls
                 foreach (var s in items)
                 {
                     Log($"▶ {s.Name}");
-                    results.Add(new KeyValuePair<string, string>(s.Name, RunOne(s)));
+                    string status = RunOne(s);
+                    results.Add(new KeyValuePair<string, string>(s.Name, status));
+                    if (stopOnError && (status == "ERRORE" || status == "FAIL"))
+                    {
+                        Log(L.ScriptStopped(s.Name));
+                        break;
+                    }
                 }
             });
 
@@ -311,6 +318,7 @@ namespace ShaiyaServerHub.Controls
                     Log($"  [{r.Value,-6}] {r.Key}");
             LogVerdict(results);
             Log("═════════════════════════════════════");
+            return results.Count == items.Count && results.All(r => r.Value != "ERRORE" && r.Value != "FAIL");
         }
 
         // ── Log (embedded + buffer per il modale) ────────────

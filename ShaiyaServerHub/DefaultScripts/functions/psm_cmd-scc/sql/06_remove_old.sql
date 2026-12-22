@@ -4,6 +4,13 @@
    devono gia' puntare a PSM_Cmd, altrimenti /nt e notice enchant si rompono).
    ============================================================================ */
 SET NOCOUNT ON;
+/* Blocco di sicurezza: senza il nuovo canale non si toglie il vecchio. */
+IF OBJECT_ID('PSM_Cmd.dbo.usp_SendNotice') IS NULL OR OBJECT_ID('PSM_Cmd.dbo.usp_RunCommand') IS NULL
+BEGIN
+    RAISERROR('PSM_Cmd non e'' installato (mancano i wrapper): vecchia procedura NON rimossa. Esegui prima 00-04.', 16, 1);
+    SET NOEXEC ON;   -- in SSMS i batch dopo GO partirebbero lo stesso
+END
+GO
 USE [PS_GameDefs];
 GO
 

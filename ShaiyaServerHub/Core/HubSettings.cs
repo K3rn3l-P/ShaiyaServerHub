@@ -72,6 +72,19 @@ namespace ShaiyaServerHub.Core
         // Bot Telegram 2-vie (notifiche + approvazioni remote). Vedi mini-guida BotFather in AiControl.
         public string TelegramBotTokenEnc { get; set; } = "";  // DPAPI base64
         public string TelegramChatId { get; set; } = "";       // non segreto, ma privato: resta in chiaro
+        // ID utente Telegram (numerici, separati da virgola) che possono approvare azioni e parlare con l'AI.
+        // Vuoto = solo la chat privata: lì il Chat ID coincide con l'ID utente. In un gruppo vuoto = nessuno.
+        public string TelegramAllowedUserIds { get; set; } = "";
+
+        /// <summary>Fail-closed: senza un ID utente riconosciuto la risposta è sempre no.</summary>
+        public bool IsTelegramUserAllowed(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId)) return false;
+            string allowed = string.IsNullOrWhiteSpace(TelegramAllowedUserIds) ? TelegramChatId : TelegramAllowedUserIds;
+            foreach (var id in (allowed ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                if (string.Equals(id, userId, StringComparison.Ordinal)) return true;
+            return false;
+        }
 
         [XmlIgnore]
         public string TelegramBotToken

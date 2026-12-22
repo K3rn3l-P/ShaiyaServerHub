@@ -68,7 +68,10 @@ namespace ShaiyaServerHub
         public static string SqlTestFail(int rc) => S($"✗ Connessione fallita (exit {rc}, vedi Log)", $"✗ Connection failed (exit {rc}, see Log)");
         public static string HintFunctions => S("Verifica/installa PSM_Cmd. Script personalizzati in functions\\psm_cmd-scc\\sql e functions\\psm_cmd-scc\\ps1.", "Verify/install PSM_Cmd. Custom scripts in functions\\psm_cmd-scc\\sql and functions\\psm_cmd-scc\\ps1.");
         public static string HintTestSuite => S("Esegui i controlli di sicurezza. Metti gli script audit in testsuite\\sql e testsuite\\ps1.", "Run security checks. Put audit scripts in testsuite\\sql and testsuite\\ps1.");
-        public static string ConfirmInstallPsm => S("Installare/riparare PSM_Cmd eseguendo TUTTI gli script SQL in functions\\psm_cmd-scc\\sql in ordine?\n\nRichiede: DLL firmata in posizione, login sysadmin, password già aggiornate negli script.", "Install/repair PSM_Cmd by running ALL SQL scripts in functions\\psm_cmd-scc\\sql in order?\n\nRequires: signed DLL in place, sysadmin login, passwords already updated in scripts.");
+        public static string PsmInstallDone => S("06_remove_old.sql NON eseguito: lancialo a mano (▶) solo dopo aver ripuntato e testato i chiamanti (vedi 05).", "06_remove_old.sql was NOT run: run it by hand (▶) only after repointing and testing the callers (see 05).");
+        public static string PsmInstallStopped => S("✗ Installazione interrotta: correggi l'errore e ripremi. La vecchia procedura non è stata toccata.", "✗ Installation stopped: fix the error and press again. The old procedure was not touched.");
+        public static string ScriptStopped(string name) => S($"✗ {name} non riuscito: mi fermo, gli script successivi NON vengono eseguiti.", $"✗ {name} failed: stopping, the next scripts are NOT run.");
+        public static string ConfirmInstallPsm => S("Installare/riparare PSM_Cmd eseguendo in ordine gli script SQL in functions\\psm_cmd-scc\\sql?\n\nSi ferma al primo errore. 06_remove_old.sql (rimuove la vecchia procedura) NON viene eseguito: lancialo a mano dopo aver testato i chiamanti.\n\nRichiede: DLL firmata in posizione, login sysadmin, password già aggiornate negli script.", "Install/repair PSM_Cmd by running the SQL scripts in functions\\psm_cmd-scc\\sql in order?\n\nIt stops at the first error. 06_remove_old.sql (drops the old procedure) is NOT run: run it by hand after testing the callers.\n\nRequires: signed DLL in place, sysadmin login, passwords already updated in scripts.");
         public static string RegisterOk => S("✓ Login abilitato nel canale comandi", "✓ Login enabled in command channel");
         public static string RegisterFail(int rc) => S($"✗ Registrazione fallita (exit {rc}, vedi Log)", $"✗ Registration failed (exit {rc}, see Log)");
 
@@ -140,6 +143,7 @@ namespace ShaiyaServerHub
             $"🚨 Circuit breaker OPEN since {(at.HasValue ? at.Value.ToString("MM/dd HH:mm") : "?")} — all T1+ actions are suspended until reset.");
 
         // Telegram — rilevamento Chat ID
+        public static string TgNotAllowed(string userId) => S($"⛔ Non sei autorizzato. Il tuo ID Telegram è {userId ?? "?"}: va aggiunto nelle Impostazioni dell'Hub.", $"⛔ You are not allowed. Your Telegram ID is {userId ?? "?"}: it must be added in the Hub settings.");
         public static string TgDetecting => S("ricerca chat…", "looking up chat…");
         public static string TgDetectOk(string chatId) => S($"✓ Chat ID trovato: {chatId}", $"✓ Chat ID found: {chatId}");
 

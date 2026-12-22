@@ -2,6 +2,11 @@
 
 Newest first, dated from the commit history. Back to the [README](README.md).
 
+## 2026-12-22
+
+- Security: only allowed Telegram users can press the approval buttons or write to the AI assistant. In a group, set **Allowed IDs** in the AI settings.
+- Fixed **Install / Repair PSM_Cmd**: it stops at the first error and no longer runs `06_remove_old.sql`, which now refuses to run without `PSM_Cmd`.
+
 ## 2026-07-14
 
 - Added the AI assistant (Hub Brain): chat, server tools, approval rules and Telegram integration, with a view and a dashboard card.

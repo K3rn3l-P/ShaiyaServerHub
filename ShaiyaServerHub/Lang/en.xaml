@@ -234,6 +234,8 @@
     <s:String x:Key="LblTelegramToken">Bot token:</s:String>
     <s:String x:Key="LblTelegramChatId">Chat ID:</s:String>
     <s:String x:Key="BtnDetectChatId">🔎 Detect</s:String>
+    <s:String x:Key="LblTelegramUsers">Allowed IDs:</s:String>
+    <s:String x:Key="HintTelegramUsers">Who can approve actions and talk to the AI: numeric Telegram user IDs, separated by commas. Private chat: leave empty. Group: required, otherwise nobody can approve. To find an ID, press an approval button: the bot replies with the ID of whoever pressed it.</s:String>
     <s:String x:Key="SetGbAiSqlSearx">DATA (READ-ONLY SQL + WEB SEARCH)</s:String>
     <s:String x:Key="HintAiSql">Dedicated SQL login, READ-ONLY (never the Hub's main credentials) — create it first with the script in the MSSQL install guide (ShaiyaAiReader).</s:String>
     <s:String x:Key="LblAiSqlUser">User:</s:String>

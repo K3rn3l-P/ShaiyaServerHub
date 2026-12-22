@@ -57,6 +57,7 @@ namespace ShaiyaServerHub
             TbOpenRouterEndpoint.Text = _settings.OpenRouterEndpoint;
             PbTelegramToken.Password = _settings.TelegramBotToken;
             TbTelegramChatId.Text = _settings.TelegramChatId;
+            TbTelegramUsers.Text = _settings.TelegramAllowedUserIds;
             TbAiSqlUser.Text = _settings.AiSqlReadUser;
             PbAiSqlPass.Password = _settings.AiSqlReadPass;
             TbAiBanSqlUser.Text = _settings.AiBanSqlUser;
@@ -120,6 +121,7 @@ namespace ShaiyaServerHub
             _settings.OpenRouterEndpoint = TbOpenRouterEndpoint.Text.Trim();
             _settings.TelegramBotToken = PbTelegramToken.Password;
             _settings.TelegramChatId = TbTelegramChatId.Text.Trim();
+            _settings.TelegramAllowedUserIds = TbTelegramUsers.Text.Trim();
             _settings.AiSqlReadUser = TbAiSqlUser.Text.Trim();
             _settings.AiSqlReadPass = PbAiSqlPass.Password;
             _settings.AiBanSqlUser = TbAiBanSqlUser.Text.Trim();

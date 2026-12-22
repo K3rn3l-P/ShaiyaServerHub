@@ -277,6 +277,16 @@
                                         <TextBox Grid.Column="1" x:Name="TbTelegramChatId"/>
                                         <Button Grid.Column="2" x:Name="BtnDetectChatId" Content="{DynamicResource BtnDetectChatId}" Click="BtnDetectChatId_Click"/>
                                     </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Label Grid.Column="0" Content="{DynamicResource LblTelegramUsers}"/>
+                                        <TextBox Grid.Column="1" x:Name="TbTelegramUsers"/>
+                                    </Grid>
+                                    <TextBlock Text="{DynamicResource HintTelegramUsers}" Foreground="#66E0E0E0"
+                                               FontSize="10" TextWrapping="Wrap" Margin="4,0,4,6"/>
                                     <TextBlock x:Name="TbTelegramStatus" FontSize="10" TextWrapping="Wrap" Margin="4,0,4,0"/>
                                 </StackPanel>
                             </GroupBox>

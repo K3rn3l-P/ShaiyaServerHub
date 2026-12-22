@@ -163,7 +163,9 @@ At most 10 actions per hour are allowed, and too many attempts in a short time s
 To stop all actions yourself, create a file named `STOP` in the `ai\` folder.
 Telegram messages and approvals are handled only while the Hub is open.
 
-> **Warning:** use a private chat with the bot, not a group. The approval buttons do not check who presses them.
+Only allowed Telegram users can press the approval buttons or write to the assistant. In a private chat with the bot, that is you: there is
+nothing to set. In a group, enter the numeric user IDs in **Allowed IDs** in the AI settings, separated by commas; while the field is empty,
+nobody in the group can approve. To find an ID, press an approval button: the bot replies with it.
 
 ## Ideas not implemented
 
